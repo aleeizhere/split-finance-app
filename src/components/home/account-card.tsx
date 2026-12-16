@@ -2,6 +2,7 @@
 
 import { motion } from "motion/react";
 import { EllipsisIcon, PlusIcon } from "lucide-react";
+import { CurrencyFlag } from "@/components/ui/currency-flag";
 import { AnimatedMoney } from "@/components/home/animated-money";
 import { titleCase } from "@/lib/format";
 import type { Account } from "@/lib/types";
@@ -23,14 +24,15 @@ export function AccountCard({
   return (
     <div
       className={cn(
-        "flex h-full flex-col rounded-[1.75rem] transition-colors duration-300",
-        active ? "bg-olive text-lime-foreground" : "bg-[#262626] text-white",
+        // pocket: banded in its own colour, dark to light
+        "band flex h-full flex-col rounded-[1.75rem]",
+        active ? "text-lime-foreground [--band:var(--olive)]" : "text-white [--band:#262626]",
       )}
     >
       <div
         className={cn(
-          "relative flex flex-1 flex-col justify-between gap-6 rounded-[1.75rem] px-5 pt-5 pb-6 transition-colors duration-300",
-          active ? "bg-lime" : "border border-white/10 bg-[#141414]",
+          "band relative flex flex-1 flex-col justify-between gap-6 rounded-[1.75rem] px-5 pt-5 pb-6",
+          active ? "[--band:var(--lime)]" : "border border-white/10 [--band:#141414]",
         )}
       >
         <div className="flex items-start justify-between gap-3">
@@ -39,11 +41,12 @@ export function AccountCard({
           </p>
           <span
             className={cn(
-              "shrink-0 rounded-lg px-2 py-1 text-xs font-semibold",
+              "flex shrink-0 items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-semibold",
               active ? "bg-white text-black" : "bg-white/10 text-white",
             )}
           >
-            {account.currency.code}
+            <CurrencyFlag code={account.currency.code} />
+            <span className="sr-only">{account.currency.code}</span>
           </span>
         </div>
         <p className="truncate text-[15px] font-medium">{titleCase(account.accountName)}</p>
@@ -95,7 +98,7 @@ export function NewAccountCard({ active, onClick }: { active: boolean; onClick: 
       <span className="grid size-12 place-items-center rounded-2xl bg-lime text-lime-foreground">
         <PlusIcon className="size-6" />
       </span>
-      <span className="font-hand text-2xl">New account</span>
+      <span className="font-hand text-3xl">New account</span>
       <span className="text-sm opacity-60">A bank, a wallet, or cash</span>
     </motion.button>
   );

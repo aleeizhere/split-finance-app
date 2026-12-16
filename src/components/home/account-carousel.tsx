@@ -83,7 +83,7 @@ export function AccountCarousel({
 
   if (loading) {
     return (
-      <div className="bg-[linear-gradient(to_bottom,var(--hero)_50%,transparent_50%)] px-[8%]">
+      <div className="bg-[linear-gradient(to_bottom,transparent_50%,var(--background)_50%)] px-[8%]">
         <AccountCardSkeleton />
       </div>
     );
@@ -95,8 +95,8 @@ export function AccountCarousel({
         setApi={setApi}
         opts={{ align: "center", containScroll: false }}
         aria-label="Your accounts"
-        // black hero behind the top half of the cards, page colour behind the rest
-        className="bg-[linear-gradient(to_bottom,var(--hero)_50%,transparent_50%)]"
+        // metallic hero shows through the top half of the cards, page colour behind the rest
+        className="bg-[linear-gradient(to_bottom,transparent_50%,var(--background)_50%)]"
       >
         <CarouselContent className="-ml-3">
           {accounts.map((account, index) => (
@@ -126,7 +126,7 @@ export function AccountCarousel({
       </Carousel>
 
       {/* position dots */}
-      <div className="mt-4 flex justify-center gap-1.5" role="tablist" aria-label="Choose account">
+      <div className="flex justify-center gap-1.5 bg-background pt-4" role="tablist" aria-label="Choose account">
         {Array.from({ length: slideCount }, (_, index) => (
           <button
             key={index}

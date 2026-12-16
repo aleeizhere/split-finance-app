@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Handlee, Inter_Tight } from "next/font/google";
+import { Cookie, Inter_Tight } from "next/font/google";
 import { Providers } from "@/components/providers";
 import "./globals.css";
 
@@ -8,8 +8,9 @@ const interTight = Inter_Tight({
   subsets: ["latin"],
 });
 
-const handlee = Handlee({
-  variable: "--font-handlee",
+// secondary font: secondary buttons, the add-expense button, sheet headings
+const cookie = Cookie({
+  variable: "--font-cookie",
   weight: "400",
   subsets: ["latin"],
 });
@@ -38,7 +39,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html
       lang="en"
       suppressHydrationWarning
-      className={`${interTight.variable} ${handlee.variable} antialiased`}
+      className={`${interTight.variable} ${cookie.variable} antialiased`}
     >
       <body>
         <Providers>

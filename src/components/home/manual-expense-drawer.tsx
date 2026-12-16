@@ -247,7 +247,7 @@ function ExpenseForm({ account, onDone }: { account: Account; onDone: () => void
                         setCustomOpen(true);
                         field.onChange(toCategoryKey(customName));
                       }}
-                      className="flex h-10 items-center gap-1.5 rounded-full border-2 border-dashed border-muted-foreground/30 px-3.5 font-hand text-base"
+                      className="flex h-10 items-center gap-1.5 rounded-full border-2 border-dashed border-muted-foreground/30 px-3.5 font-hand text-xl"
                     >
                       <PlusIcon className="size-4" />
                       New

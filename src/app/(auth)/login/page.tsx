@@ -96,7 +96,7 @@ export default function LoginPage() {
           </Button>
         </motion.div>
         <motion.div whileTap={{ scale: 0.98 }}>
-          <Button asChild variant="hand" size="xl" className="text-lg font-normal">
+          <Button asChild variant="hand" size="xl" className="text-2xl font-normal">
             <Link href="/signup">New here? Create an account</Link>
           </Button>
         </motion.div>

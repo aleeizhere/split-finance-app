@@ -98,7 +98,7 @@ function AccountTransactions({ account }: { account: Account }) {
       ) : query.isError ? (
         <div className="flex flex-col items-center gap-3 rounded-3xl bg-surface px-6 py-8 text-center">
           <p className="text-sm text-muted-foreground">{errorMessage(query.error)}</p>
-          <Button variant="hand" className="rounded-full px-4 text-base" onClick={() => void query.refetch()}>
+          <Button variant="hand" className="rounded-full px-4 text-xl" onClick={() => void query.refetch()}>
             <RotateCwIcon /> Try again
           </Button>
         </div>
@@ -203,7 +203,7 @@ function EmptyState() {
       <span className="grid size-14 place-items-center rounded-full bg-lime text-lime-foreground">
         <AudioLinesIcon className="size-6" />
       </span>
-      <p className="mt-4 font-hand text-2xl">Nothing here yet</p>
+      <p className="mt-4 font-hand text-3xl">Nothing here yet</p>
       <p className="mt-1 max-w-60 text-sm text-muted-foreground">
         Tap “Add an expense” and just say what you spent.
       </p>
@@ -217,11 +217,11 @@ function NoAccount({ onNewAccount }: { onNewAccount: () => void }) {
       <span className="grid size-14 place-items-center rounded-full bg-background">
         <WalletCardsIcon className="size-6" />
       </span>
-      <p className="mt-4 font-hand text-2xl">Add an account</p>
+      <p className="mt-4 font-hand text-3xl">Add an account</p>
       <p className="mt-1 max-w-64 text-sm text-muted-foreground">
         Your expenses are kept per account: a bank, a wallet, or cash.
       </p>
-      <Button variant="hand" className="mt-4 h-10 rounded-full px-5 text-lg" onClick={onNewAccount}>
+      <Button variant="hand" className="mt-4 h-10 rounded-full px-5 text-2xl" onClick={onNewAccount}>
         Create an account
       </Button>
     </div>

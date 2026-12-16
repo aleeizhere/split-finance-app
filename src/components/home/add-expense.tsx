@@ -30,16 +30,21 @@ export function AddExpenseBar({
         className="pointer-events-auto flex items-center gap-3"
         initial={{ y: 40, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
-        transition={{ type: "spring", stiffness: 300, damping: 28, delay: 0.15 }}
+        transition={{
+          type: "spring",
+          stiffness: 300,
+          damping: 28,
+          delay: 0.15,
+        }}
       >
         <motion.div className="flex-1" whileTap={{ scale: 0.97 }}>
-          {/* Handlee ships one weight, so a thin stroke thickens it instead of faux bold */}
+          {/* Cookie ships one weight, so a thin stroke thickens it instead of faux bold */}
           <Button
             size="xl"
             onClick={onManual}
-            className="h-16 bg-foreground font-hand text-lg font-normal tracking-wide text-background shadow-lg hover:bg-foreground/90 [-webkit-text-stroke:0.6px_currentColor]"
+            className="h-16 bg-foreground font-hand text-2xl font-normal text-background shadow-lg hover:bg-foreground/90 [-webkit-text-stroke:0.6px_currentColor]"
           >
-            <PlusIcon className="size-5" strokeWidth={2.75} />
+            <PlusIcon className="size-5" />
             Add an expense
           </Button>
         </motion.div>
@@ -73,7 +78,9 @@ export function VoiceExpenseDrawer({
         <DrawerHeader className="px-6 pt-4">
           <DrawerTitle>Say it</DrawerTitle>
           <DrawerDescription>
-            {account ? `To ${titleCase(account.accountName)}` : "Pick an account first"}
+            {account
+              ? `To ${titleCase(account.accountName)}`
+              : "Pick an account first"}
           </DrawerDescription>
         </DrawerHeader>
         <div className="flex flex-col items-center px-6 pt-4 pb-8 text-center">
@@ -82,15 +89,22 @@ export function VoiceExpenseDrawer({
               aria-hidden
               className="absolute inset-0 rounded-full bg-lime/40"
               animate={{ scale: [1, 1.25, 1], opacity: [0.6, 0, 0.6] }}
-              transition={{ duration: 2.2, repeat: Infinity, ease: "easeInOut" }}
+              transition={{
+                duration: 2.2,
+                repeat: Infinity,
+                ease: "easeInOut",
+              }}
             />
             <span className="relative grid size-24 place-items-center rounded-full bg-lime text-lime-foreground">
               <MicIcon className="size-10" />
             </span>
           </div>
-          <p className="mt-6 font-hand text-2xl">Voice capture is coming next</p>
+          <p className="mt-6 font-hand text-3xl">
+            Voice capture is coming next
+          </p>
           <p className="mt-1 max-w-64 text-sm text-muted-foreground">
-            You’ll hold to talk, e.g. “3.45 dollars on Chase, I bought some groceries”.
+            You’ll hold to talk, e.g. “3.45 dollars on Chase, I bought some
+            groceries”.
           </p>
         </div>
       </DrawerContent>

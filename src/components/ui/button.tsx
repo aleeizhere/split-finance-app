@@ -20,7 +20,7 @@ const buttonVariants = cva(
         link: "text-primary underline-offset-4 hover:underline",
         // brand accent, readable on the black hero in both themes
         lime: "bg-lime text-lime-foreground hover:bg-lime/85",
-        // secondary actions use the handwritten font (Handlee)
+        // secondary actions use the script font (Cookie)
         hand: "bg-secondary font-hand text-secondary-foreground hover:bg-[color-mix(in_oklch,var(--secondary),var(--foreground)_6%)]",
       },
       size: {

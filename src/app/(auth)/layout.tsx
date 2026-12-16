@@ -36,7 +36,7 @@ export default function AuthLayout({ children }: LayoutProps<"/">) {
 
   return (
     <AuthGate mode="guest">
-      <div className="flex flex-1 flex-col bg-hero">
+      <div className="flex flex-1 flex-col bg-metal">
         {/* hero */}
         <header className="px-6 pt-safe">
           <div className="flex items-center justify-between pt-6">

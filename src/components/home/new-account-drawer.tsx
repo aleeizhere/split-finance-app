@@ -24,6 +24,7 @@ import { titleCase } from "@/lib/format";
 import { errorMessage } from "@/lib/form-errors";
 import { useCreateAccount, useCurrencies } from "@/lib/queries";
 import { cn } from "@/lib/utils";
+import { CurrencyFlag } from "@/components/ui/currency-flag";
 
 // mirrors CreateAccountDto on the server
 const schema = z.object({
@@ -141,7 +142,10 @@ export function NewAccountDrawer({
                               : "border-transparent bg-muted",
                           )}
                         >
-                          <span className="text-sm font-semibold">{currency.code}</span>
+                          <span className="flex items-center gap-1.5 text-sm font-semibold">
+                            <CurrencyFlag code={currency.code} />
+                            {currency.code}
+                          </span>
                           <span className="text-xs opacity-60">{currency.symbol}</span>
                         </motion.button>
                       );

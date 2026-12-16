@@ -61,7 +61,7 @@ export function AuthGate({
 
 export function Splash() {
   return (
-    <div className="flex flex-1 items-center justify-center bg-hero">
+    <div className="flex flex-1 items-center justify-center bg-metal">
       <motion.div
         initial={{ opacity: 0, scale: 0.9 }}
         animate={{ opacity: 1, scale: [1, 1.06, 1] }}
