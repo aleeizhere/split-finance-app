@@ -1,0 +1,332 @@
+"use client";
+
+import { useState } from "react";
+import { Controller, useForm, useWatch } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { AnimatePresence, motion } from "motion/react";
+import { PlusIcon, XIcon } from "lucide-react";
+import { toast } from "sonner";
+import { z } from "zod";
+import { FormAlert, authInputClass } from "@/components/auth/form-parts";
+import { CategoryIcon } from "@/components/home/category-icon";
+import { Button } from "@/components/ui/button";
+import {
+  Drawer,
+  DrawerContent,
+  DrawerDescription,
+  DrawerHeader,
+  DrawerTitle,
+} from "@/components/ui/drawer";
+import { Field, FieldError, FieldLabel } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Spinner } from "@/components/ui/spinner";
+import { formatMoney, titleCase } from "@/lib/format";
+import { errorMessage } from "@/lib/form-errors";
+import { useCategories, useCreateTransaction } from "@/lib/queries";
+import type { Account, TransactionType } from "@/lib/types";
+import { cn } from "@/lib/utils";
+
+/** "food bills" -> "FOOD_BILLS", the key format the server expects. */
+function toCategoryKey(name: string) {
+  return name
+    .trim()
+    .toUpperCase()
+    .replace(/[^A-Z0-9]+/g, "_")
+    .replace(/^_+|_+$/g, "");
+}
+
+// mirrors CreateTransactionDto on the server
+const schema = z.object({
+  type: z.enum(["DEBIT", "CREDIT"]),
+  amount: z
+    .string()
+    .trim()
+    .min(1, "Enter an amount")
+    .regex(/^\d+(\.\d{1,2})?$/, "Use a number with up to 2 decimals, like 3.45")
+    .refine((value) => Number(value) > 0, "Amount must be more than 0"),
+  categoryKey: z
+    .string()
+    .min(1, "Pick a category or make a new one")
+    .max(50, "Keep the category under 50 characters")
+    .regex(/^[A-Z][A-Z0-9_]*$/, "A category name has to start with a letter"),
+  description: z.string().trim().max(100, "Keep the note under 100 characters"),
+});
+
+type Values = z.infer<typeof schema>;
+
+const empty: Values = { type: "DEBIT", amount: "", categoryKey: "", description: "" };
+
+/** Type an expense (or income) in by hand. */
+export function ManualExpenseDrawer({
+  account,
+  open,
+  onOpenChange,
+}: {
+  account: Account | undefined;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}) {
+  // a fresh form each time the sheet opens (but not while it animates closed)
+  const [session, setSession] = useState(0);
+  const [wasOpen, setWasOpen] = useState(open);
+  if (open !== wasOpen) {
+    setWasOpen(open);
+    if (open) setSession((n) => n + 1);
+  }
+
+  return (
+    <Drawer open={open} onOpenChange={onOpenChange}>
+      <DrawerContent>
+        {account && (
+          <ExpenseForm key={`${account.id}-${session}`} account={account} onDone={() => onOpenChange(false)} />
+        )}
+      </DrawerContent>
+    </Drawer>
+  );
+}
+
+function ExpenseForm({ account, onDone }: { account: Account; onDone: () => void }) {
+  const categories = useCategories();
+  const create = useCreateTransaction();
+  const [customOpen, setCustomOpen] = useState(false);
+  const [customName, setCustomName] = useState("");
+
+  const form = useForm<Values>({ resolver: zodResolver(schema), defaultValues: empty });
+  const type = useWatch({ control: form.control, name: "type" });
+  const isIncome = type === "CREDIT";
+
+  // nothing to pick from yet: go straight to typing a category
+  const showCustom = customOpen || categories.data?.length === 0;
+
+  const onSubmit = form.handleSubmit(async (values) => {
+    try {
+      const amount = Number(values.amount);
+      await create.mutateAsync({
+        accountId: account.id,
+        amount,
+        type: values.type,
+        categoryKey: values.categoryKey,
+        description: values.description || undefined,
+      });
+      toast.success(
+        `${formatMoney(amount, account.currency)} ${isIncome ? "added to" : "spent from"} ${titleCase(account.accountName)}`,
+      );
+      onDone();
+    } catch (error) {
+      // e.g. "Insufficient balance: available USD 12.00, requested USD 30.00"
+      form.setError("root", { message: errorMessage(error) });
+    }
+  });
+
+  return (
+    <>
+      <DrawerHeader className="px-6 pt-4 pb-2">
+        <DrawerTitle>{isIncome ? "Add income" : "Add an expense"}</DrawerTitle>
+        <DrawerDescription>
+          {isIncome ? "Into" : "From"} {titleCase(account.accountName)} ·{" "}
+          {formatMoney(account.currentBalance, account.currency)} available
+        </DrawerDescription>
+      </DrawerHeader>
+
+      <form onSubmit={onSubmit} noValidate className="flex flex-col gap-5 overflow-y-auto px-6 pt-3 pb-4">
+        {/* expense / income switch */}
+        <Controller
+          name="type"
+          control={form.control}
+          render={({ field }) => (
+            <div role="radiogroup" aria-label="Type" className="grid grid-cols-2 rounded-full bg-muted p-1">
+              {(
+                [
+                  ["DEBIT", "Expense"],
+                  ["CREDIT", "Income"],
+                ] as [TransactionType, string][]
+              ).map(([value, label]) => {
+                const checked = field.value === value;
+                return (
+                  <button
+                    key={value}
+                    type="button"
+                    role="radio"
+                    aria-checked={checked}
+                    onClick={() => field.onChange(value)}
+                    className="relative h-10 rounded-full text-sm font-semibold"
+                  >
+                    {checked && (
+                      <motion.span
+                        layoutId="expense-type-pill"
+                        className="absolute inset-0 rounded-full bg-background shadow-sm"
+                        transition={{ type: "spring", stiffness: 500, damping: 38 }}
+                      />
+                    )}
+                    <span className={cn("relative", !checked && "text-muted-foreground")}>{label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        />
+
+        <Controller
+          name="amount"
+          control={form.control}
+          render={({ field, fieldState }) => (
+            <Field data-invalid={fieldState.invalid}>
+              <FieldLabel htmlFor="expense-amount" className="sr-only">
+                Amount
+              </FieldLabel>
+              <div className="flex items-baseline justify-center gap-1">
+                <span className="text-2xl font-medium text-muted-foreground">
+                  {account.currency.symbol}
+                </span>
+                <input
+                  {...field}
+                  id="expense-amount"
+                  inputMode="decimal"
+                  autoComplete="off"
+                  placeholder="0.00"
+                  aria-invalid={fieldState.invalid}
+                  style={{ width: `${Math.max(field.value.length, 4)}ch` }}
+                  className="min-w-0 bg-transparent text-center text-5xl font-medium tracking-tight tabular-nums outline-none placeholder:text-muted-foreground/40"
+                />
+              </div>
+              <FieldError errors={[fieldState.error]} className="text-center" />
+            </Field>
+          )}
+        />
+
+        <Controller
+          name="categoryKey"
+          control={form.control}
+          render={({ field, fieldState }) => (
+            // no data-invalid here: it would tint every chip red, so only the label turns red
+            <Field>
+              <FieldLabel id="category-label" className={cn(fieldState.invalid && "text-destructive")}>
+                Category
+              </FieldLabel>
+              {categories.isPending ? (
+                <div className="flex flex-wrap gap-2">
+                  {Array.from({ length: 5 }, (_, i) => (
+                    <Skeleton key={i} className="h-10 w-24 rounded-full" />
+                  ))}
+                </div>
+              ) : (
+                <div
+                  role="radiogroup"
+                  aria-labelledby="category-label"
+                  className="flex max-h-32 flex-wrap gap-2 overflow-y-auto"
+                >
+                  {categories.data?.map((category) => {
+                    const checked = !showCustom && field.value === category.key;
+                    return (
+                      <motion.button
+                        key={category.id}
+                        type="button"
+                        role="radio"
+                        aria-checked={checked}
+                        whileTap={{ scale: 0.95 }}
+                        onClick={() => {
+                          setCustomOpen(false);
+                          field.onChange(category.key);
+                        }}
+                        className={cn(
+                          "flex h-10 items-center gap-1.5 rounded-full px-3.5 text-sm font-medium transition-colors",
+                          checked ? "bg-foreground text-background" : "bg-muted",
+                        )}
+                      >
+                        <CategoryIcon categoryKey={category.key} className="size-4" />
+                        {category.name}
+                      </motion.button>
+                    );
+                  })}
+                  {!showCustom && (
+                    <motion.button
+                      type="button"
+                      whileTap={{ scale: 0.95 }}
+                      onClick={() => {
+                        setCustomOpen(true);
+                        field.onChange(toCategoryKey(customName));
+                      }}
+                      className="flex h-10 items-center gap-1.5 rounded-full border-2 border-dashed border-muted-foreground/30 px-3.5 font-hand text-base"
+                    >
+                      <PlusIcon className="size-4" />
+                      New
+                    </motion.button>
+                  )}
+                </div>
+              )}
+
+              <AnimatePresence initial={false}>
+                {showCustom && (
+                  <motion.div
+                    initial={{ opacity: 0, height: 0 }}
+                    animate={{ opacity: 1, height: "auto" }}
+                    exit={{ opacity: 0, height: 0 }}
+                    className="overflow-hidden"
+                  >
+                    <div className="relative pt-1">
+                      <Input
+                        value={customName}
+                        onChange={(event) => {
+                          setCustomName(event.target.value);
+                          field.onChange(toCategoryKey(event.target.value));
+                        }}
+                        aria-label="New category name"
+                        aria-invalid={fieldState.invalid}
+                        autoComplete="off"
+                        placeholder="e.g. Groceries"
+                        className={cn(authInputClass, "pr-12")}
+                      />
+                      {categories.data && categories.data.length > 0 && (
+                        <button
+                          type="button"
+                          aria-label="Pick an existing category instead"
+                          onClick={() => {
+                            setCustomOpen(false);
+                            field.onChange("");
+                          }}
+                          className="absolute top-1 right-1.5 bottom-0 my-auto grid size-10 place-items-center rounded-xl text-muted-foreground"
+                        >
+                          <XIcon className="size-4" />
+                        </button>
+                      )}
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+              <FieldError errors={[fieldState.error]} />
+            </Field>
+          )}
+        />
+
+        <Controller
+          name="description"
+          control={form.control}
+          render={({ field, fieldState }) => (
+            <Field data-invalid={fieldState.invalid}>
+              <FieldLabel htmlFor="expense-note">
+                Note <span className="font-normal text-muted-foreground">(optional)</span>
+              </FieldLabel>
+              <Input
+                {...field}
+                id="expense-note"
+                autoComplete="off"
+                placeholder={isIncome ? "e.g. Client payment" : "e.g. Groceries at Trader Joe’s"}
+                aria-invalid={fieldState.invalid}
+                className={authInputClass}
+              />
+              <FieldError errors={[fieldState.error]} />
+            </Field>
+          )}
+        />
+
+        <FormAlert message={form.formState.errors.root?.message} />
+
+        <Button type="submit" size="xl" disabled={form.formState.isSubmitting}>
+          {form.formState.isSubmitting ? <Spinner /> : <PlusIcon />}
+          {isIncome ? "Add income" : "Add expense"}
+        </Button>
+      </form>
+    </>
+  );
+}

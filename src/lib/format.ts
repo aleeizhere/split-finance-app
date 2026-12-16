@@ -1,0 +1,71 @@
+import type { Currency } from "@/lib/types";
+
+/** "chase debit" -> "Chase Debit" (the server stores account names lowercase). */
+export function titleCase(text: string) {
+  return text.replace(/\b\p{L}/gu, (letter) => letter.toUpperCase());
+}
+
+export function initials(name: string) {
+  return name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]!.toUpperCase())
+    .join("");
+}
+
+const number = new Intl.NumberFormat("en-US", {
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+});
+
+/** Symbols that are words ("Rs", "AED") get a space, "$" and "€" don't. */
+function prefix(currency: Pick<Currency, "symbol">) {
+  return /\p{L}$/u.test(currency.symbol) ? `${currency.symbol} ` : currency.symbol;
+}
+
+export function formatMoney(amount: number | string, currency: Pick<Currency, "symbol">) {
+  const value = Number(amount);
+  const sign = value < 0 ? "−" : "";
+  return `${sign}${prefix(currency)}${number.format(Math.abs(value))}`;
+}
+
+/** Balance split for display: big whole part, smaller cents. */
+export function moneyParts(amount: number, currency: Pick<Currency, "symbol">) {
+  const [whole, cents] = number.format(Math.abs(amount)).split(".");
+  return { prefix: `${amount < 0 ? "−" : ""}${prefix(currency)}`, whole, cents };
+}
+
+const dayFormat = new Intl.DateTimeFormat("en-US", {
+  weekday: "short",
+  day: "numeric",
+  month: "short",
+});
+const dayWithYearFormat = new Intl.DateTimeFormat("en-US", {
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+});
+const timeFormat = new Intl.DateTimeFormat("en-US", {
+  hour: "numeric",
+  minute: "2-digit",
+});
+
+function startOfDay(date: Date) {
+  return new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
+}
+
+/** "Today", "Yesterday", "Mon, Dec 14", or with the year when it isn't this year. */
+export function dayLabel(iso: string, now = new Date()) {
+  const date = new Date(iso);
+  const days = Math.round((startOfDay(now) - startOfDay(date)) / 86_400_000);
+  if (days === 0) return "Today";
+  if (days === 1) return "Yesterday";
+  return date.getFullYear() === now.getFullYear()
+    ? dayFormat.format(date)
+    : dayWithYearFormat.format(date);
+}
+
+export function timeLabel(iso: string) {
+  return timeFormat.format(new Date(iso));
+}

@@ -1,32 +1,58 @@
 "use client";
 
+import { useCallback, useState } from "react";
 import { motion } from "motion/react";
 import { LogOutIcon } from "lucide-react";
+import { AccountActionsDrawer } from "@/components/home/account-actions-drawer";
+import { AccountCarousel } from "@/components/home/account-carousel";
+import { AddExpenseBar, VoiceExpenseDrawer } from "@/components/home/add-expense";
+import { ManualExpenseDrawer } from "@/components/home/manual-expense-drawer";
+import { NewAccountDrawer } from "@/components/home/new-account-drawer";
+import { TransactionList } from "@/components/home/transaction-list";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { useAuth } from "@/lib/auth";
+import { initials } from "@/lib/format";
+import { useAccounts } from "@/lib/queries";
+import type { Account } from "@/lib/types";
 
-function initials(name: string) {
-  return name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0]!.toUpperCase())
-    .join("");
-}
+const NO_ACCOUNTS: Account[] = [];
 
-// Placeholder home: proves the session works. Accounts and transactions come next.
 export default function HomePage() {
   const { user, logout } = useAuth();
-  if (!user) return null;
+  const accountsQuery = useAccounts();
+  const accounts = accountsQuery.data ?? NO_ACCOUNTS;
+
+  const [selected, setSelected] = useState(0);
+  const [focusId, setFocusId] = useState<string | null>(null);
+  const [managing, setManaging] = useState<Account | null>(null);
+  const [manageOpen, setManageOpen] = useState(false);
+  const [newOpen, setNewOpen] = useState(false);
+  const [manualOpen, setManualOpen] = useState(false);
+  const [voiceOpen, setVoiceOpen] = useState(false);
+
+  // the last slide is "New account", so `selected` can point past the list
+  const account: Account | undefined = accounts[selected];
+  const clearFocus = useCallback(() => setFocusId(null), []);
+
+  const openManage = useCallback((a: Account) => {
+    setManaging(a);
+    setManageOpen(true);
+  }, []);
+
+  const onDeactivated = (id: string) => {
+    const index = accounts.findIndex((a) => a.id === id);
+    const neighbour = accounts[index - 1] ?? accounts[index + 1];
+    if (neighbour) setFocusId(neighbour.id);
+  };
 
   return (
-    <div className="flex flex-1 flex-col bg-hero">
-      <header className="px-6 pt-safe pb-8">
+    <div className="flex flex-1 flex-col bg-background">
+      <header className="bg-hero px-6 pt-safe pb-6">
         <div className="flex items-center justify-between pt-6">
           <Avatar className="size-12 ring-2 ring-lime">
             <AvatarFallback className="bg-lime font-semibold text-lime-foreground">
-              {initials(user.name)}
+              {user ? initials(user.name) : ""}
             </AvatarFallback>
           </Avatar>
           <div className="flex gap-2">
@@ -46,20 +72,51 @@ export default function HomePage() {
           initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ type: "spring", stiffness: 300, damping: 28 }}
-          className="pt-8"
+          className="pt-6"
         >
-          <h1 className="text-[2.25rem] leading-[1.05] font-medium tracking-tight text-hero-foreground">
+          <h1 className="text-[2rem] leading-[1.05] font-medium tracking-tight text-hero-foreground">
             Welcome back,
           </h1>
-          <p className="text-[2.25rem] leading-[1.05] font-medium tracking-tight text-lime">
-            {user.name}
+          <p className="truncate text-[2rem] leading-[1.1] font-medium tracking-tight text-lime">
+            {user?.name}
           </p>
         </motion.div>
       </header>
-      <main className="flex flex-1 flex-col items-center justify-center rounded-t-[2rem] bg-card px-6 pb-safe text-center">
-        <p className="font-hand text-2xl">Accounts land here next.</p>
-        <p className="mt-1 text-sm text-muted-foreground">{user.email}</p>
+
+      <AccountCarousel
+        accounts={accounts}
+        loading={accountsQuery.isPending}
+        selected={selected}
+        onSelectedChange={setSelected}
+        focusId={focusId}
+        onFocused={clearFocus}
+        onManage={openManage}
+        onNew={() => setNewOpen(true)}
+      />
+
+      <main className="flex flex-col px-6 pt-6">
+        {!accountsQuery.isPending && (
+          <TransactionList account={account} onNewAccount={() => setNewOpen(true)} />
+        )}
       </main>
+
+      {/* with the "New account" card selected there's nowhere to add to yet */}
+      <AddExpenseBar
+        onManual={() => (account ? setManualOpen(true) : setNewOpen(true))}
+        onVoice={() => (account ? setVoiceOpen(true) : setNewOpen(true))}
+      />
+
+      <AccountActionsDrawer
+        account={managing}
+        accounts={accounts}
+        open={manageOpen}
+        onOpenChange={setManageOpen}
+        onMerged={setFocusId}
+        onDeactivated={onDeactivated}
+      />
+      <NewAccountDrawer open={newOpen} onOpenChange={setNewOpen} onCreated={setFocusId} />
+      <ManualExpenseDrawer account={account} open={manualOpen} onOpenChange={setManualOpen} />
+      <VoiceExpenseDrawer account={account} open={voiceOpen} onOpenChange={setVoiceOpen} />
     </div>
   );
 }

@@ -13,3 +13,44 @@ export type AuthResponse = {
   user: User;
   accessToken: string;
 };
+
+export type Currency = {
+  id: string;
+  code: string;
+  name: string;
+  symbol: string;
+};
+
+export type Account = {
+  id: string;
+  /** stored lowercase by the server; display with titleCase() */
+  accountName: string;
+  currentBalance: string;
+  currencyId: string;
+  active: boolean;
+  mergedWith: string | null;
+  currency: Currency;
+};
+
+export type TransactionType = "DEBIT" | "CREDIT";
+
+export type Transaction = {
+  id: string;
+  amount: string;
+  type: TransactionType;
+  description: string | null;
+  time: string;
+  category: { id: string; name: string; key: string | null };
+};
+
+export type TransactionPage = {
+  items: Transaction[];
+  total: number;
+  skip: number;
+  limit: number;
+};
+
+/** Mutations that answer with a human summary, e.g. merge and rename. */
+export type MessageResponse<T> = { message: string } & T;
+
+export type Category = { id: string; name: string; key: string };

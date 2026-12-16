@@ -49,6 +49,7 @@ export default function SignupPage() {
   const onSubmit = form.handleSubmit(async (values) => {
     try {
       await signup(values);
+      form.reset();
     } catch (error) {
       if (error instanceof ApiError && error.status === 409) {
         form.setError("email", { message: error.message }, { shouldFocus: true });

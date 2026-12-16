@@ -35,6 +35,7 @@ export default function LoginPage() {
   const onSubmit = form.handleSubmit(async (values) => {
     try {
       await login(values);
+      form.reset();
       // AuthGate sends the now signed-in user to "/"
     } catch (error) {
       form.setError("root", { message: errorMessage(error) });
