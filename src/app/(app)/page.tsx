@@ -5,10 +5,11 @@ import { motion } from "motion/react";
 import { LogOutIcon } from "lucide-react";
 import { AccountActionsDrawer } from "@/components/home/account-actions-drawer";
 import { AccountCarousel } from "@/components/home/account-carousel";
-import { AddExpenseBar, VoiceExpenseDrawer } from "@/components/home/add-expense";
+import { AddExpenseBar } from "@/components/home/add-expense";
 import { ManualExpenseDrawer } from "@/components/home/manual-expense-drawer";
 import { NewAccountDrawer } from "@/components/home/new-account-drawer";
 import { TransactionList } from "@/components/home/transaction-list";
+import { VoiceExpenseDrawer } from "@/components/home/voice/voice-expense-drawer";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { useAuth } from "@/lib/auth";
@@ -79,7 +80,7 @@ export default function HomePage() {
             <h1 className="text-[2rem] leading-[1.05] font-medium tracking-tight text-hero-foreground">
               Welcome back,
             </h1>
-            <p className="truncate text-[2rem] leading-[1.1] font-medium tracking-tight text-lime">
+            <p className="font-hand truncate text-[3rem] leading-[1.1] font-medium tracking-tight text-lime">
               {user?.name}
             </p>
           </motion.div>
@@ -99,7 +100,10 @@ export default function HomePage() {
 
       <main className="flex flex-col px-6 pt-6">
         {!accountsQuery.isPending && (
-          <TransactionList account={account} onNewAccount={() => setNewOpen(true)} />
+          <TransactionList
+            account={account}
+            onNewAccount={() => setNewOpen(true)}
+          />
         )}
       </main>
 
@@ -117,9 +121,21 @@ export default function HomePage() {
         onMerged={setFocusId}
         onDeactivated={onDeactivated}
       />
-      <NewAccountDrawer open={newOpen} onOpenChange={setNewOpen} onCreated={setFocusId} />
-      <ManualExpenseDrawer account={account} open={manualOpen} onOpenChange={setManualOpen} />
-      <VoiceExpenseDrawer account={account} open={voiceOpen} onOpenChange={setVoiceOpen} />
+      <NewAccountDrawer
+        open={newOpen}
+        onOpenChange={setNewOpen}
+        onCreated={setFocusId}
+      />
+      <ManualExpenseDrawer
+        account={account}
+        open={manualOpen}
+        onOpenChange={setManualOpen}
+      />
+      <VoiceExpenseDrawer
+        account={account}
+        open={voiceOpen}
+        onOpenChange={setVoiceOpen}
+      />
     </div>
   );
 }

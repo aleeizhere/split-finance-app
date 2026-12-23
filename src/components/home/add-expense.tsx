@@ -1,17 +1,8 @@
 "use client";
 
 import { motion } from "motion/react";
-import { AudioWaveformIcon, MicIcon, PlusIcon } from "lucide-react";
+import { AudioWaveformIcon, PlusIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import {
-  Drawer,
-  DrawerContent,
-  DrawerDescription,
-  DrawerHeader,
-  DrawerTitle,
-} from "@/components/ui/drawer";
-import { titleCase } from "@/lib/format";
-import type { Account } from "@/lib/types";
 
 /**
  * Bottom bar pinned to the home screen: a wide "Add an expense" button for
@@ -38,7 +29,6 @@ export function AddExpenseBar({
         }}
       >
         <motion.div className="flex-1" whileTap={{ scale: 0.97 }}>
-          {/* Cookie ships one weight, so a thin stroke thickens it instead of faux bold */}
           <Button
             size="xl"
             onClick={onManual}
@@ -59,55 +49,5 @@ export function AddExpenseBar({
         </motion.button>
       </motion.div>
     </div>
-  );
-}
-
-/** Placeholder until the voice flow is built. */
-export function VoiceExpenseDrawer({
-  account,
-  open,
-  onOpenChange,
-}: {
-  account: Account | undefined;
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-}) {
-  return (
-    <Drawer open={open} onOpenChange={onOpenChange}>
-      <DrawerContent>
-        <DrawerHeader className="px-6 pt-4">
-          <DrawerTitle>Say it</DrawerTitle>
-          <DrawerDescription>
-            {account
-              ? `To ${titleCase(account.accountName)}`
-              : "Pick an account first"}
-          </DrawerDescription>
-        </DrawerHeader>
-        <div className="flex flex-col items-center px-6 pt-4 pb-8 text-center">
-          <div className="relative grid size-28 place-items-center">
-            <motion.span
-              aria-hidden
-              className="absolute inset-0 rounded-full bg-lime/40"
-              animate={{ scale: [1, 1.25, 1], opacity: [0.6, 0, 0.6] }}
-              transition={{
-                duration: 2.2,
-                repeat: Infinity,
-                ease: "easeInOut",
-              }}
-            />
-            <span className="relative grid size-24 place-items-center rounded-full bg-lime text-lime-foreground">
-              <MicIcon className="size-10" />
-            </span>
-          </div>
-          <p className="mt-6 font-hand text-3xl">
-            Voice capture is coming next
-          </p>
-          <p className="mt-1 max-w-64 text-sm text-muted-foreground">
-            You’ll hold to talk, e.g. “3.45 dollars on Chase, I bought some
-            groceries”.
-          </p>
-        </div>
-      </DrawerContent>
-    </Drawer>
   );
 }

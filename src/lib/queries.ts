@@ -145,28 +145,53 @@ export type NewTransaction = {
   categoryKey: string;
 };
 
-export function useCreateTransaction() {
+type NewBalance = { account: { id: string; currentBalance: string } };
+
+/** After money moved: the new balance goes straight into the card, so it counts up right away. */
+function useApplyNewBalance() {
   const queryClient = useQueryClient();
+  return ({ account }: NewBalance) => {
+    queryClient.setQueryData<Account[]>(queryKeys.accounts, (accounts) =>
+      accounts?.map((a) =>
+        a.id === account.id ? { ...a, currentBalance: account.currentBalance } : a,
+      ),
+    );
+    return Promise.all([
+      queryClient.invalidateQueries({ queryKey: queryKeys.transactions(account.id) }),
+      // a new category may have been created on the fly
+      queryClient.invalidateQueries({ queryKey: queryKeys.categories }),
+    ]);
+  };
+}
+
+export function useCreateTransaction() {
   return useMutation({
     mutationFn: (input: NewTransaction) =>
-      api<
-        MessageResponse<{
-          transaction: Transaction;
-          account: { id: string; currentBalance: string };
-        }>
-      >("/api/transactions", { method: "POST", body: input }),
-    onSuccess: ({ account }, input) => {
-      // new balance straight into the card, so it counts up right away
-      queryClient.setQueryData<Account[]>(queryKeys.accounts, (accounts) =>
-        accounts?.map((a) =>
-          a.id === account.id ? { ...a, currentBalance: account.currentBalance } : a,
-        ),
-      );
-      return Promise.all([
-        queryClient.invalidateQueries({ queryKey: queryKeys.transactions(input.accountId) }),
-        // a new category may have been created on the fly
-        queryClient.invalidateQueries({ queryKey: queryKeys.categories }),
-      ]);
-    },
+      api<MessageResponse<{ transaction: Transaction } & NewBalance>>("/api/transactions", {
+        method: "POST",
+        body: input,
+      }),
+    onSuccess: useApplyNewBalance(),
+  });
+}
+
+/** One reviewed voice expense. Send either categoryId or newCategoryName. */
+export type NewExpense = {
+  amount: number;
+  description: string;
+  time: string;
+  categoryId?: string;
+  newCategoryName?: string;
+};
+
+/** Saves the whole voice list at once: all of it, or nothing. */
+export function useCreateExpenses() {
+  return useMutation({
+    mutationFn: (input: { accountId: string; expenses: NewExpense[] }) =>
+      api<MessageResponse<NewBalance>>("/api/transactions/expenses", {
+        method: "POST",
+        body: input,
+      }),
+    onSuccess: useApplyNewBalance(),
   });
 }

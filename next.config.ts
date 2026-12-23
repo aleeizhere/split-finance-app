@@ -8,6 +8,7 @@ const API_URL = process.env.API_URL ?? "http://localhost:3000";
 const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
+  allowedDevOrigins: ["192.168.18.218"],
   turbopack: {
     rules: {
       "*.css": {

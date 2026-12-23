@@ -33,6 +33,11 @@ export function setAccessToken(token: string | null) {
   accessToken = token;
 }
 
+/** For the voice socket, which can't go through api(). */
+export function getAccessToken() {
+  return accessToken;
+}
+
 /** Called when the session can't be recovered (refresh failed). */
 export function onUnauthorized(listener: () => void) {
   unauthorizedListeners.add(listener);
