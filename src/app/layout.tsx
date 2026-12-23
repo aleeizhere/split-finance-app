@@ -16,11 +16,11 @@ const cookie = Cookie({
 });
 
 export const metadata: Metadata = {
-  title: "Split Finance",
-  description: "Speak your expenses. We'll do the bookkeeping.",
+  title: "Tallyy | Say it. Tallyy it.",
+  description: "Say it. Tallyy it.",
   appleWebApp: {
     capable: true,
-    title: "Split Finance",
+    title: "Tallyy",
     statusBarStyle: "black-translucent",
   },
 };

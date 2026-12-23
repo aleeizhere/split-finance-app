@@ -1,26 +1,22 @@
 "use client";
 
 import { useCallback, useState } from "react";
-import { motion } from "motion/react";
-import { LogOutIcon } from "lucide-react";
+import { LogoHorizontal } from "@/components/brand/logo";
 import { AccountActionsDrawer } from "@/components/home/account-actions-drawer";
 import { AccountCarousel } from "@/components/home/account-carousel";
 import { AddExpenseBar } from "@/components/home/add-expense";
 import { ManualExpenseDrawer } from "@/components/home/manual-expense-drawer";
 import { NewAccountDrawer } from "@/components/home/new-account-drawer";
+import { ProfileButton } from "@/components/home/profile-button";
 import { TransactionList } from "@/components/home/transaction-list";
 import { VoiceExpenseDrawer } from "@/components/home/voice/voice-expense-drawer";
 import { ThemeToggle } from "@/components/theme-toggle";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { useAuth } from "@/lib/auth";
-import { initials } from "@/lib/format";
 import { useAccounts } from "@/lib/queries";
 import type { Account } from "@/lib/types";
 
 const NO_ACCOUNTS: Account[] = [];
 
 export default function HomePage() {
-  const { user, logout } = useAuth();
   const accountsQuery = useAccounts();
   const accounts = accountsQuery.data ?? NO_ACCOUNTS;
 
@@ -51,39 +47,15 @@ export default function HomePage() {
     <div className="flex flex-1 flex-col bg-background">
       {/* one metallic surface behind the header and the top half of the cards */}
       <div className="bg-metal">
-        <header className="px-6 pt-safe pb-6">
+        <header className="px-6 pt-safe pb-10">
           <div className="flex items-center justify-between pt-6">
-            <Avatar className="size-12 ring-2 ring-lime">
-              <AvatarFallback className="bg-lime font-semibold text-lime-foreground">
-                {user ? initials(user.name) : ""}
-              </AvatarFallback>
-            </Avatar>
+            <LogoHorizontal />
             <div className="flex gap-2">
               <ThemeToggle />
-              <motion.button
-                type="button"
-                whileTap={{ scale: 0.9 }}
-                onClick={() => void logout()}
-                aria-label="Log out"
-                className="grid size-11 place-items-center rounded-2xl bg-hero-muted text-hero-foreground"
-              >
-                <LogOutIcon className="size-5" />
-              </motion.button>
+              <ProfileButton />
             </div>
           </div>
-          <motion.div
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ type: "spring", stiffness: 300, damping: 28 }}
-            className="pt-6"
-          >
-            <h1 className="text-[2rem] leading-[1.05] font-medium tracking-tight text-hero-foreground">
-              Welcome back,
-            </h1>
-            <p className="font-hand truncate text-[3rem] leading-[1.1] font-medium tracking-tight text-lime">
-              {user?.name}
-            </p>
-          </motion.div>
+          <h1 className="sr-only">Your accounts</h1>
         </header>
 
         <AccountCarousel

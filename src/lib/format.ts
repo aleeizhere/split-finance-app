@@ -5,15 +5,6 @@ export function titleCase(text: string) {
   return text.replace(/\b\p{L}/gu, (letter) => letter.toUpperCase());
 }
 
-export function initials(name: string) {
-  return name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0]!.toUpperCase())
-    .join("");
-}
-
 const number = new Intl.NumberFormat("en-US", {
   minimumFractionDigits: 2,
   maximumFractionDigits: 2,

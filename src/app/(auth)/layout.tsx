@@ -3,7 +3,7 @@
 import { usePathname } from "next/navigation";
 import { AnimatePresence, motion, type Variants } from "motion/react";
 import { AuthGate } from "@/components/auth/auth-gate";
-import { Logo } from "@/components/brand/logo";
+import { LogoHorizontal } from "@/components/brand/logo";
 import { ThemeToggle } from "@/components/theme-toggle";
 
 const copy = {
@@ -13,8 +13,9 @@ const copy = {
     chips: ["Voice first", "AI sorted"],
   },
   "/signup": {
-    lead: "Just say it,",
-    accent: "we'll log it.",
+    // the app's tagline
+    lead: "Say it.",
+    accent: "Tallyy it.",
     chips: ["Voice first", "AI sorted", "Multi-account"],
   },
 } as const;
@@ -40,7 +41,7 @@ export default function AuthLayout({ children }: LayoutProps<"/">) {
         {/* hero */}
         <header className="px-6 pt-safe">
           <div className="flex items-center justify-between pt-6">
-            <Logo />
+            <LogoHorizontal />
             <ThemeToggle />
           </div>
 

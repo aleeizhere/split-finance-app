@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
-import { Logo } from "@/components/brand/logo";
+import { LogoMark } from "@/components/brand/logo";
 import { useAuth } from "@/lib/auth";
 import { cn } from "@/lib/utils";
 
@@ -70,7 +70,7 @@ export function Splash() {
           scale: { duration: 1.4, repeat: Infinity, ease: "easeInOut" },
         }}
       >
-        <Logo compact />
+        <LogoMark className="h-16" />
       </motion.div>
       <span className="sr-only">Loading</span>
     </div>

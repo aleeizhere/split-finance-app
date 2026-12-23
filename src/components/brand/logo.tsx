@@ -1,20 +1,34 @@
-import { AudioLinesIcon } from "lucide-react";
+import Image from "next/image";
 import { cn } from "@/lib/utils";
 
-/** Lime voice mark + wordmark, for the black hero. */
-export function Logo({ className, compact = false }: { className?: string; compact?: boolean }) {
+// The hero is black in both themes, so it always takes the "dark-mode" files:
+// the light-mode ones have black shapes and lettering that vanish on it.
+// Use public/*-light-mode.svg only on light surfaces.
+
+/** Round Tallyy mark, for the black hero. */
+export function LogoMark({ className }: { className?: string }) {
   return (
-    <div className={cn("flex items-center gap-2.5", className)}>
-      <span className="grid size-11 place-items-center rounded-2xl bg-lime text-lime-foreground">
-        <AudioLinesIcon className="size-5" strokeWidth={2.25} />
-      </span>
-      {!compact && (
-        <span className="text-[15px] leading-none font-semibold tracking-tight text-hero-foreground">
-          Split
-          <br />
-          <span className="text-lime">Finance</span>
-        </span>
-      )}
-    </div>
+    <Image
+      src="/1_mark-dark-mode.svg"
+      alt="Tallyy"
+      width={113}
+      height={114}
+      loading="eager"
+      className={cn("h-12 w-auto", className)}
+    />
+  );
+}
+
+/** Horizontal logo (mark + wordmark), for the black hero. */
+export function LogoHorizontal({ className }: { className?: string }) {
+  return (
+    <Image
+      src="/4_logoH-dark-mode.svg"
+      alt="Tallyy"
+      width={203}
+      height={61}
+      loading="eager"
+      className={cn("h-11 w-auto", className)}
+    />
   );
 }

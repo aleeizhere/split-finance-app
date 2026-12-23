@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-Split Finance web client: a mobile-only personal finance app (multiple accounts in different currencies, transactions, AI-assigned categories, voice capture planned). It is a pure client for the NestJS backend in the sibling repo `split-finance-server`; this repo has no database or server logic of its own.
+Tallyy (formerly Split Finance; the repos keep the old name) web client: a mobile-only personal finance app (multiple accounts in different currencies, transactions, AI-assigned categories, voice capture planned). It is a pure client for the NestJS backend in the sibling repo `split-finance-server`; this repo has no database or server logic of its own.
 
 Stack: Next.js 16 (App Router, Turbopack, `cacheComponents`), React 19, TanStack Query 5, react-hook-form + zod 4, Tailwind CSS 4, shadcn/ui (`radix-nova` style, Radix primitives), `motion` for animation, `vaul` drawers, `sonner` toasts, `lucide-react` icons. Package manager is **pnpm**.
 
@@ -58,7 +58,7 @@ The page owns all UI state: the selected carousel index, which drawer is open, a
 
 ### Formatting and display helpers
 
-- `lib/format.ts`: `formatMoney` / `moneyParts` (a space after word symbols like `Rs` or `AED`, none after `$` or `€`; uses a real minus sign `−`), `dayLabel` / `timeLabel`, `initials`, `titleCase`.
+- `lib/format.ts`: `formatMoney` / `moneyParts` (a space after word symbols like `Rs` or `AED`, none after `$` or `€`; uses a real minus sign `−`), `dayLabel` / `timeLabel`, `titleCase`.
 - `components/home/category-icon.tsx`: category keys are free-form strings the AI invents (e.g. `FOOD_BILLS`), so icons are matched by regex on words, with `TagIcon` as the fallback.
 - `components/ui/currency-flag.tsx`: `<CurrencyFlag code="PKR" />` renders the issuer's flag from `country-flag-icons/react/3x2` (supports PKR, USD, EUR, GBP, AED, SAR, INR, CAD, AUD; add new ones to its `FLAGS` map). It renders nothing for unknown codes and is `aria-hidden`. The new-account picker shows flag + code + symbol. The account card badge shows **only the flag**, with the code kept as `sr-only` text; don't put visible text back beside it.
 
