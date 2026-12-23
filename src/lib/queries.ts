@@ -6,7 +6,7 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
-import { api } from "@/lib/api";
+import { ApiError, api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import type {
   Account,
@@ -172,6 +172,39 @@ export function useCreateTransaction() {
         body: input,
       }),
     onSuccess: useApplyNewBalance(),
+  });
+}
+
+/** The row on screen was stale (edited or deleted elsewhere): fetch the real list. */
+function useRefreshIfStale() {
+  const queryClient = useQueryClient();
+  return (error: Error) => {
+    if (error instanceof ApiError && (error.status === 404 || error.status === 409)) {
+      void queryClient.invalidateQueries({ queryKey: queryKeys.allTransactions });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.accounts });
+    }
+  };
+}
+
+/** An empty description removes the note. */
+export function useUpdateTransaction() {
+  return useMutation({
+    mutationFn: ({ id, ...body }: { id: string } & Omit<NewTransaction, "accountId">) =>
+      api<MessageResponse<{ transaction: Transaction } & NewBalance>>(`/api/transactions/${id}`, {
+        method: "PATCH",
+        body,
+      }),
+    onSuccess: useApplyNewBalance(),
+    onError: useRefreshIfStale(),
+  });
+}
+
+export function useDeleteTransaction() {
+  return useMutation({
+    mutationFn: (id: string) =>
+      api<MessageResponse<NewBalance>>(`/api/transactions/${id}`, { method: "DELETE" }),
+    onSuccess: useApplyNewBalance(),
+    onError: useRefreshIfStale(),
   });
 }
 

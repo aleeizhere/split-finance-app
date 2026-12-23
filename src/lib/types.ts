@@ -40,7 +40,8 @@ export type Transaction = {
   type: TransactionType;
   description: string | null;
   time: string;
-  category: { id: string; name: string; key: string | null };
+  /** isSystem: written by the server itself (account merges), can't be edited or deleted */
+  category: { id: string; name: string; key: string | null; isSystem: boolean };
 };
 
 export type TransactionPage = {

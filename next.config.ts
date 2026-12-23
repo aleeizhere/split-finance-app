@@ -6,6 +6,8 @@ import type { NextConfig } from "next";
 const API_URL = process.env.API_URL ?? "http://localhost:3000";
 
 const nextConfig: NextConfig = {
+  // self-contained server for the Docker image
+  output: "standalone",
   cacheComponents: true,
   partialPrefetching: true,
   allowedDevOrigins: ["192.168.18.218"],

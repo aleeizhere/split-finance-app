@@ -30,9 +30,11 @@ const row: Variants = {
 export function TransactionList({
   account,
   onNewAccount,
+  onEdit,
 }: {
   account: Account | undefined;
   onNewAccount: () => void;
+  onEdit: (transaction: Transaction) => void;
 }) {
   return (
     <section aria-labelledby="transactions-heading" className="flex flex-col">
@@ -44,7 +46,7 @@ export function TransactionList({
           exit={{ opacity: 0, transition: { duration: 0.12 } }}
         >
           {account ? (
-            <AccountTransactions account={account} />
+            <AccountTransactions account={account} onEdit={onEdit} />
           ) : (
             <NoAccount onNewAccount={onNewAccount} />
           )}
@@ -54,7 +56,13 @@ export function TransactionList({
   );
 }
 
-function AccountTransactions({ account }: { account: Account }) {
+function AccountTransactions({
+  account,
+  onEdit,
+}: {
+  account: Account;
+  onEdit: (transaction: Transaction) => void;
+}) {
   const query = useTransactions(account.id);
   const sentinel = useRef<HTMLDivElement>(null);
   const { hasNextPage, isFetchingNextPage, fetchNextPage } = query;
@@ -114,7 +122,7 @@ function AccountTransactions({ account }: { account: Account }) {
               <ul className="flex flex-col gap-2">
                 {dayItems.map((item) => (
                   <motion.li key={item.id} variants={row}>
-                    <TransactionRow item={item} account={account} />
+                    <TransactionRow item={item} account={account} onEdit={onEdit} />
                   </motion.li>
                 ))}
               </ul>
@@ -147,23 +155,33 @@ function SectionHeading({ count }: { count?: number }) {
   );
 }
 
-function TransactionRow({ item, account }: { item: Transaction; account: Account }) {
+function TransactionRow({
+  item,
+  account,
+  onEdit,
+}: {
+  item: Transaction;
+  account: Account;
+  onEdit: (transaction: Transaction) => void;
+}) {
   const isCredit = item.type === "CREDIT";
-  const title = item.description || item.category.name;
+  const className = "flex w-full items-center gap-3 rounded-3xl bg-surface p-3 pr-4 text-left";
 
-  return (
-    <div className="flex items-center gap-3 rounded-3xl bg-surface p-3 pr-4">
+  const content = (
+    <>
       <span className="grid size-11 shrink-0 place-items-center rounded-full bg-background">
         <CategoryIcon categoryKey={item.category.key} className="size-5" />
       </span>
-      <div className="min-w-0 flex-1">
-        <p className="truncate text-[15px] font-medium">{title}</p>
-        <p className="truncate text-xs text-muted-foreground">
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-[15px] font-medium">
+          {item.description || item.category.name}
+        </span>
+        <span className="block truncate text-xs text-muted-foreground">
           {item.description ? `${item.category.name} · ` : ""}
           {timeLabel(item.time)}
-        </p>
-      </div>
-      <p
+        </span>
+      </span>
+      <span
         className={cn(
           "shrink-0 text-[15px] font-semibold tabular-nums",
           isCredit ? "text-success" : "text-foreground",
@@ -171,8 +189,23 @@ function TransactionRow({ item, account }: { item: Transaction; account: Account
       >
         {isCredit ? "+" : "−"}
         {formatMoney(item.amount, account.currency)}
-      </p>
-    </div>
+      </span>
+    </>
+  );
+
+  // merge entries belong to two accounts at once, so the server keeps them fixed
+  if (item.category.isSystem) return <div className={className}>{content}</div>;
+
+  return (
+    <motion.button
+      type="button"
+      whileTap={{ scale: 0.98 }}
+      onClick={() => onEdit(item)}
+      aria-haspopup="dialog"
+      className={className}
+    >
+      {content}
+    </motion.button>
   );
 }
 

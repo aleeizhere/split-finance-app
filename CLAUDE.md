@@ -49,12 +49,12 @@ Add shadcn components with `pnpm dlx shadcn add <name>`; they land in `src/compo
 
 - Every server call is a hook in `queries.ts`, with keys in the `queryKeys` object. Queries are `enabled` only while signed in.
 - `useAccounts` selects **active accounts only**. Transactions are paginated with `useInfiniteQuery` (skip/limit, 20 per page) per account.
-- Mutations update the cache directly where the response is enough (rename patches the account; create-transaction writes the new `currentBalance` into the accounts cache so the card animates immediately), and invalidate otherwise (merge invalidates accounts and all transactions; a new transaction also invalidates categories, since the AI may create one on the fly).
+- Mutations update the cache directly where the response is enough (rename patches the account; creating, editing or deleting a transaction writes the new `currentBalance` into the accounts cache so the card animates immediately), and invalidate otherwise (merge invalidates accounts and all transactions; a new transaction also invalidates categories, since the AI may create one on the fly).
 - `types.ts` mirrors the server's response shapes. **Prisma Decimals arrive as strings** (`currentBalance`, `amount`); convert with `Number()` when doing math. Account names are stored lowercase by the server, so display them with `titleCase()`.
 
 ### Home screen (`src/app/(app)/page.tsx`, `src/components/home/`)
 
-The page owns all UI state: the selected carousel index, which drawer is open, and `focusId` (an account to scroll the carousel to after create, merge or deactivate). The carousel's last slide is a "New account" card, so `selected` can point past the end of `accounts`. Code handles `account` being `undefined` (e.g. the add-expense buttons open the new-account drawer instead). Feature UIs are bottom-sheet drawers: new account, account actions (rename, merge into another account with the same currency, deactivate), manual expense, and voice expense (`src/components/home/voice/`: speak, review the cards, then all are saved in one `POST /transactions/expenses`).
+The page owns all UI state: the selected carousel index, which drawer is open, and `focusId` (an account to scroll the carousel to after create, merge or deactivate). The carousel's last slide is a "New account" card, so `selected` can point past the end of `accounts`. Code handles `account` being `undefined` (e.g. the add-expense buttons open the new-account drawer instead). Feature UIs are bottom-sheet drawers: new account, account actions (rename, merge into another account with the same currency, deactivate), manual expense, edit/delete transaction (tap a row; reuses `ExpenseForm`; merge entries have `category.isSystem` and stay read-only), and voice expense (`src/components/home/voice/`: speak, review the cards, then all are saved in one `POST /transactions/expenses`).
 
 ### Formatting and display helpers
 

@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { AnimatePresence, motion } from "motion/react";
-import { PlusIcon, XIcon } from "lucide-react";
+import { CheckIcon, PlusIcon, Trash2Icon, XIcon } from "lucide-react";
 import { toast } from "sonner";
 import { z } from "zod";
 import { FormAlert, authInputClass } from "@/components/auth/form-parts";
@@ -23,8 +23,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { formatMoney, titleCase } from "@/lib/format";
 import { errorMessage } from "@/lib/form-errors";
-import { useCategories, useCreateTransaction } from "@/lib/queries";
-import type { Account, TransactionType } from "@/lib/types";
+import { useCategories, useCreateTransaction, useUpdateTransaction } from "@/lib/queries";
+import type { Account, Transaction, TransactionType } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 /** "food bills" -> "FOOD_BILLS", the key format the server expects. */
@@ -57,6 +57,16 @@ type Values = z.infer<typeof schema>;
 
 const empty: Values = { type: "DEBIT", amount: "", categoryKey: "", description: "" };
 
+function valuesOf(transaction: Transaction): Values {
+  return {
+    type: transaction.type,
+    // "12.5" from the server reads as 12.50, whole amounts stay "50"
+    amount: Number(transaction.amount).toFixed(2).replace(/\.00$/, ""),
+    categoryKey: transaction.category.key ?? "",
+    description: transaction.description ?? "",
+  };
+}
+
 /** Type an expense (or income) in by hand. */
 export function ManualExpenseDrawer({
   account,
@@ -86,28 +96,56 @@ export function ManualExpenseDrawer({
   );
 }
 
-function ExpenseForm({ account, onDone }: { account: Account; onDone: () => void }) {
+/** Adds a transaction, or edits the one it's given. */
+export function ExpenseForm({
+  account,
+  transaction,
+  onDone,
+  onDelete,
+}: {
+  account: Account;
+  transaction?: Transaction;
+  onDone: () => void;
+  onDelete?: () => void;
+}) {
   const categories = useCategories();
   const create = useCreateTransaction();
+  const update = useUpdateTransaction();
   const [customOpen, setCustomOpen] = useState(false);
   const [customName, setCustomName] = useState("");
 
-  const form = useForm<Values>({ resolver: zodResolver(schema), defaultValues: empty });
+  const form = useForm<Values>({
+    resolver: zodResolver(schema),
+    defaultValues: transaction ? valuesOf(transaction) : empty,
+  });
   const type = useWatch({ control: form.control, name: "type" });
   const isIncome = type === "CREDIT";
 
   // nothing to pick from yet: go straight to typing a category
   const showCustom = customOpen || categories.data?.length === 0;
 
+  // when editing, the current category comes first so it's never scrolled out of view
+  const currentKey = transaction?.category.key;
+  const sorted = categories.data?.toSorted(
+    (a, b) => Number(b.key === currentKey) - Number(a.key === currentKey),
+  );
+
   const onSubmit = form.handleSubmit(async (values) => {
     try {
       const amount = Number(values.amount);
+      const { type, categoryKey, description } = values;
+      if (transaction) {
+        await update.mutateAsync({ id: transaction.id, amount, type, categoryKey, description });
+        toast.success("Transaction updated");
+        onDone();
+        return;
+      }
       await create.mutateAsync({
         accountId: account.id,
         amount,
-        type: values.type,
-        categoryKey: values.categoryKey,
-        description: values.description || undefined,
+        type,
+        categoryKey,
+        description: description || undefined,
       });
       toast.success(
         `${formatMoney(amount, account.currency)} ${isIncome ? "added to" : "spent from"} ${titleCase(account.accountName)}`,
@@ -122,14 +160,21 @@ function ExpenseForm({ account, onDone }: { account: Account; onDone: () => void
   return (
     <>
       <DrawerHeader className="px-6 pt-4 pb-2">
-        <DrawerTitle>{isIncome ? "Add income" : "Add an expense"}</DrawerTitle>
+        <DrawerTitle>
+          {transaction ? "Edit transaction" : isIncome ? "Add income" : "Add an expense"}
+        </DrawerTitle>
         <DrawerDescription>
           {isIncome ? "Into" : "From"} {titleCase(account.accountName)} ·{" "}
           {formatMoney(account.currentBalance, account.currency)} available
         </DrawerDescription>
       </DrawerHeader>
 
-      <form onSubmit={onSubmit} noValidate className="flex flex-col gap-5 overflow-y-auto px-6 pt-3 pb-4">
+      {/* when the sheet is full the form scrolls; without shrink-0 the error alert gets squashed instead */}
+      <form
+        onSubmit={onSubmit}
+        noValidate
+        className="flex flex-col gap-5 overflow-y-auto px-6 pt-3 pb-4 *:shrink-0"
+      >
         {/* expense / income switch */}
         <Controller
           name="type"
@@ -216,7 +261,7 @@ function ExpenseForm({ account, onDone }: { account: Account; onDone: () => void
                   aria-labelledby="category-label"
                   className="flex max-h-32 flex-wrap gap-2 overflow-y-auto"
                 >
-                  {categories.data?.map((category) => {
+                  {sorted?.map((category) => {
                     const checked = !showCustom && field.value === category.key;
                     return (
                       <motion.button
@@ -323,9 +368,21 @@ function ExpenseForm({ account, onDone }: { account: Account; onDone: () => void
         <FormAlert message={form.formState.errors.root?.message} />
 
         <Button type="submit" size="xl" disabled={form.formState.isSubmitting}>
-          {form.formState.isSubmitting ? <Spinner /> : <PlusIcon />}
-          {isIncome ? "Add income" : "Add expense"}
+          {form.formState.isSubmitting ? <Spinner /> : transaction ? <CheckIcon /> : <PlusIcon />}
+          {transaction ? "Save changes" : isIncome ? "Add income" : "Add expense"}
         </Button>
+        {onDelete && (
+          <Button
+            type="button"
+            variant="destructive"
+            size="xl"
+            className="-mt-2"
+            disabled={form.formState.isSubmitting}
+            onClick={onDelete}
+          >
+            <Trash2Icon /> Delete
+          </Button>
+        )}
       </form>
     </>
   );

@@ -5,6 +5,7 @@ import { LogoHorizontal } from "@/components/brand/logo";
 import { AccountActionsDrawer } from "@/components/home/account-actions-drawer";
 import { AccountCarousel } from "@/components/home/account-carousel";
 import { AddExpenseBar } from "@/components/home/add-expense";
+import { EditTransactionDrawer } from "@/components/home/edit-transaction-drawer";
 import { ManualExpenseDrawer } from "@/components/home/manual-expense-drawer";
 import { NewAccountDrawer } from "@/components/home/new-account-drawer";
 import { ProfileButton } from "@/components/home/profile-button";
@@ -12,7 +13,7 @@ import { TransactionList } from "@/components/home/transaction-list";
 import { VoiceExpenseDrawer } from "@/components/home/voice/voice-expense-drawer";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { useAccounts } from "@/lib/queries";
-import type { Account } from "@/lib/types";
+import type { Account, Transaction } from "@/lib/types";
 
 const NO_ACCOUNTS: Account[] = [];
 
@@ -27,6 +28,8 @@ export default function HomePage() {
   const [newOpen, setNewOpen] = useState(false);
   const [manualOpen, setManualOpen] = useState(false);
   const [voiceOpen, setVoiceOpen] = useState(false);
+  const [editing, setEditing] = useState<Transaction | null>(null);
+  const [editOpen, setEditOpen] = useState(false);
 
   // the last slide is "New account", so `selected` can point past the list
   const account: Account | undefined = accounts[selected];
@@ -75,6 +78,10 @@ export default function HomePage() {
           <TransactionList
             account={account}
             onNewAccount={() => setNewOpen(true)}
+            onEdit={(transaction) => {
+              setEditing(transaction);
+              setEditOpen(true);
+            }}
           />
         )}
       </main>
@@ -102,6 +109,12 @@ export default function HomePage() {
         account={account}
         open={manualOpen}
         onOpenChange={setManualOpen}
+      />
+      <EditTransactionDrawer
+        account={account}
+        transaction={editing}
+        open={editOpen}
+        onOpenChange={setEditOpen}
       />
       <VoiceExpenseDrawer
         account={account}
