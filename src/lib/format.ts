@@ -60,3 +60,10 @@ export function dayLabel(iso: string, now = new Date()) {
 export function timeLabel(iso: string) {
   return timeFormat.format(new Date(iso));
 }
+
+/** ISO (or now) -> the local "YYYY-MM-DDTHH:mm" a datetime-local input wants. */
+export function toLocalInput(iso?: string) {
+  const date = iso ? new Date(iso) : new Date();
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}

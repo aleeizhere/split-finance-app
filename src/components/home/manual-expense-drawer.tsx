@@ -21,7 +21,7 @@ import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
-import { formatMoney, titleCase } from "@/lib/format";
+import { formatMoney, titleCase, toLocalInput } from "@/lib/format";
 import { errorMessage } from "@/lib/form-errors";
 import { useCategories, useCreateTransaction, useUpdateTransaction } from "@/lib/queries";
 import type { Account, Transaction, TransactionType } from "@/lib/types";
@@ -51,11 +51,14 @@ const schema = z.object({
     .max(50, "Keep the category under 50 characters")
     .regex(/^[A-Z][A-Z0-9_]*$/, "A category name has to start with a letter"),
   description: z.string().trim().max(100, "Keep the note under 100 characters"),
+  datetime: z.string().min(1, "Pick a date and time"),
 });
 
 type Values = z.infer<typeof schema>;
 
-const empty: Values = { type: "DEBIT", amount: "", categoryKey: "", description: "" };
+function emptyValues(): Values {
+  return { type: "DEBIT", amount: "", categoryKey: "", description: "", datetime: toLocalInput() };
+}
 
 function valuesOf(transaction: Transaction): Values {
   return {
@@ -64,6 +67,7 @@ function valuesOf(transaction: Transaction): Values {
     amount: Number(transaction.amount).toFixed(2).replace(/\.00$/, ""),
     categoryKey: transaction.category.key ?? "",
     description: transaction.description ?? "",
+    datetime: toLocalInput(transaction.time),
   };
 }
 
@@ -116,10 +120,12 @@ export function ExpenseForm({
 
   const form = useForm<Values>({
     resolver: zodResolver(schema),
-    defaultValues: transaction ? valuesOf(transaction) : empty,
+    defaultValues: transaction ? valuesOf(transaction) : emptyValues(),
   });
   const type = useWatch({ control: form.control, name: "type" });
   const isIncome = type === "CREDIT";
+  // read while rendering: react-hook-form only tracks dirty fields that a render uses
+  const timeChanged = !!form.formState.dirtyFields.datetime;
 
   // nothing to pick from yet: go straight to typing a category
   const showCustom = customOpen || categories.data?.length === 0;
@@ -134,8 +140,17 @@ export function ExpenseForm({
     try {
       const amount = Number(values.amount);
       const { type, categoryKey, description } = values;
+      // the input has no seconds, so an untouched time isn't sent at all
+      const time = timeChanged ? new Date(values.datetime).toISOString() : undefined;
       if (transaction) {
-        await update.mutateAsync({ id: transaction.id, amount, type, categoryKey, description });
+        await update.mutateAsync({
+          id: transaction.id,
+          amount,
+          type,
+          categoryKey,
+          description,
+          time,
+        });
         toast.success("Transaction updated");
         onDone();
         return;
@@ -146,6 +161,7 @@ export function ExpenseForm({
         type,
         categoryKey,
         description: description || undefined,
+        time,
       });
       toast.success(
         `${formatMoney(amount, account.currency)} ${isIncome ? "added to" : "spent from"} ${titleCase(account.accountName)}`,
@@ -357,6 +373,24 @@ export function ExpenseForm({
                 id="expense-note"
                 autoComplete="off"
                 placeholder={isIncome ? "e.g. Client payment" : "e.g. Groceries at Trader Joe’s"}
+                aria-invalid={fieldState.invalid}
+                className={authInputClass}
+              />
+              <FieldError errors={[fieldState.error]} />
+            </Field>
+          )}
+        />
+
+        <Controller
+          name="datetime"
+          control={form.control}
+          render={({ field, fieldState }) => (
+            <Field data-invalid={fieldState.invalid}>
+              <FieldLabel htmlFor="expense-datetime">When</FieldLabel>
+              <Input
+                {...field}
+                id="expense-datetime"
+                type="datetime-local"
                 aria-invalid={fieldState.invalid}
                 className={authInputClass}
               />

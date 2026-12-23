@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { DrawerDescription, DrawerHeader, DrawerTitle } from "@/components/ui/drawer";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { toLocalInput } from "@/lib/format";
 import type { Category, Currency } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { lockCard, missingFields, type VoiceCard } from "./voice-card";
@@ -34,13 +35,6 @@ const schema = z.object({
 });
 
 type Values = z.infer<typeof schema>;
-
-/** ISO -> the local "YYYY-MM-DDTHH:mm" a datetime-local input wants. */
-function toLocalInput(iso: string) {
-  const date = new Date(iso);
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
-}
 
 /**
  * Edit one voice card. With `onlyMissing` (the submit flow) it shows just the

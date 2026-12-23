@@ -143,6 +143,8 @@ export type NewTransaction = {
   type: TransactionType;
   description?: string;
   categoryKey: string;
+  /** ISO; left out means now (new) or unchanged (edit) */
+  time?: string;
 };
 
 type NewBalance = { account: { id: string; currentBalance: string } };
