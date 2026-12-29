@@ -129,6 +129,17 @@
   [role="button"]:not(:disabled) {
     cursor: pointer;
   }
+  /* iOS Safari sizes native date inputs to their content and ignores width: 100%,
+     so they overflow the form. Without the native look they size like any input. */
+  input:is([type="date"], [type="time"], [type="datetime-local"]) {
+    appearance: none;
+    min-width: 0;
+    max-width: 100%;
+  }
+  /* iOS centres the value; line it up with the other inputs */
+  input::-webkit-date-and-time-value {
+    text-align: start;
+  }
 }
 
 @utility pt-safe {

@@ -25,7 +25,9 @@ export type Account = {
   id: string;
   /** stored lowercase by the server; display with titleCase() */
   accountName: string;
-  currentBalance: string;
+  /** money out and in during the current month */
+  spent: string;
+  received: string;
   currencyId: string;
   active: boolean;
   mergedWith: string | null;

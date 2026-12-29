@@ -99,7 +99,7 @@ export function AccountActionsDrawer({
               )}
               <DrawerTitle>{titles[view]}</DrawerTitle>
               <DrawerDescription>
-                {titleCase(account.accountName)} · {formatMoney(account.currentBalance, account.currency)}
+                {titleCase(account.accountName)} · {account.currency.code}
               </DrawerDescription>
             </DrawerHeader>
 
@@ -136,7 +136,6 @@ export function AccountActionsDrawer({
                   {view === "deactivate" && (
                     <DeactivateView
                       account={account}
-                      onMergeInstead={() => go("merge")}
                       onDone={() => {
                         onOpenChange(false);
                         onDeactivated(account.id);
@@ -160,13 +159,13 @@ function Menu({ onPick }: { onPick: (view: View) => void }) {
       view: "merge",
       icon: GitMergeIcon,
       label: "Merge into another",
-      hint: `Move the balance, then close it`,
+      hint: "Move its transactions, then close it",
     },
     {
       view: "deactivate",
       icon: PowerIcon,
       label: "Deactivate",
-      hint: "Close it once the balance is zero",
+      hint: "Close it and hide it from your accounts",
       danger: true,
     },
   ];
@@ -288,7 +287,7 @@ function MergeView({
     try {
       await merge.mutateAsync({ source: account.id, target: target.id });
       toast.success(`Merged into ${titleCase(target.accountName)}`, {
-        description: `${formatMoney(account.currentBalance, account.currency)} moved, ${titleCase(account.accountName)} closed`,
+        description: `Transactions moved, ${titleCase(account.accountName)} closed`,
       });
       onDone(target.id);
     } catch (error) {
@@ -298,7 +297,7 @@ function MergeView({
 
   return (
     <div className="flex flex-col gap-4">
-      <p className="text-sm text-muted-foreground">Pick where the balance should go.</p>
+      <p className="text-sm text-muted-foreground">Pick where the transactions should go.</p>
       <ul className="flex max-h-56 flex-col gap-2 overflow-y-auto" role="radiogroup">
         {targets.map((t) => {
           const checked = t.id === targetId;
@@ -308,7 +307,7 @@ function MergeView({
                 type="button"
                 role="radio"
                 aria-checked={checked}
-                aria-label={`${titleCase(t.accountName)}, ${formatMoney(t.currentBalance, t.currency)}`}
+                aria-label={`${titleCase(t.accountName)}, ${formatMoney(t.spent, t.currency)} spent this month`}
                 onClick={() => setTargetId(t.id)}
                 className={cn(
                   "flex w-full items-center gap-3 rounded-3xl border-2 bg-surface p-3 pr-4 text-left transition-colors",
@@ -320,7 +319,7 @@ function MergeView({
                     {titleCase(t.accountName)}
                   </span>
                   <span className="block text-xs text-muted-foreground tabular-nums">
-                    {formatMoney(t.currentBalance, t.currency)}
+                    {formatMoney(t.spent, t.currency)} spent this month
                   </span>
                 </span>
                 <span
@@ -348,8 +347,7 @@ function MergeView({
             <div className="flex gap-2.5 rounded-2xl bg-lime/25 px-4 py-3 text-sm dark:bg-lime/10">
               <TriangleAlertIcon className="mt-0.5 size-4 shrink-0" />
               <p>
-                {formatMoney(account.currentBalance, account.currency)} moves to{" "}
-                <b>{titleCase(target.accountName)}</b> and{" "}
+                Every transaction moves to <b>{titleCase(target.accountName)}</b> and{" "}
                 <b>{titleCase(account.accountName)}</b> is closed. This can’t be undone.
               </p>
             </div>
@@ -367,32 +365,12 @@ function MergeView({
 
 function DeactivateView({
   account,
-  onMergeInstead,
   onDone,
 }: {
   account: Account;
-  onMergeInstead: () => void;
   onDone: () => void;
 }) {
   const deactivate = useDeactivateAccount();
-  const hasBalance = Number(account.currentBalance) !== 0;
-
-  if (hasBalance) {
-    return (
-      <div className="flex flex-col gap-4">
-        <p className="rounded-3xl bg-surface px-5 py-5 text-sm text-muted-foreground">
-          This account still holds{" "}
-          <b className="text-foreground">{formatMoney(account.currentBalance, account.currency)}</b>.
-          Only empty accounts can be deactivated. Merge it into another account to move the money
-          and close it in one step.
-        </p>
-        <Button size="xl" onClick={onMergeInstead}>
-          <GitMergeIcon /> Merge instead
-        </Button>
-      </div>
-    );
-  }
-
   const confirm = async () => {
     try {
       await deactivate.mutateAsync(account.id);
@@ -407,7 +385,8 @@ function DeactivateView({
     <div className="flex flex-col gap-4">
       <p className="rounded-3xl bg-surface px-5 py-5 text-sm text-muted-foreground">
         <b className="text-foreground">{titleCase(account.accountName)}</b> will disappear from
-        your accounts and you won’t be able to add expenses to it. This can’t be undone.
+        your accounts, along with its transactions, and you won’t be able to add to it. This can’t
+        be undone. To keep the transactions, merge it into another account instead.
       </p>
       <Button
         size="xl"

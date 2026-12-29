@@ -7,6 +7,7 @@ import { motion } from "motion/react";
 import { ArrowRightIcon } from "lucide-react";
 import { z } from "zod";
 import { FormAlert, PasswordInput, authInputClass } from "@/components/auth/form-parts";
+import { CurrencyPicker } from "@/components/currency-picker";
 import { Button } from "@/components/ui/button";
 import {
   Field,
@@ -20,6 +21,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { ApiError } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { errorMessage } from "@/lib/form-errors";
+import { cn } from "@/lib/utils";
 
 // mirrors CreateUserDto on the server
 const schema = z.object({
@@ -34,6 +36,7 @@ const schema = z.object({
     .string()
     .min(8, "Use at least 8 characters")
     .max(72, "Use at most 72 characters"),
+  currencyId: z.string().min(1, "Pick your currency"),
 });
 
 type Values = z.infer<typeof schema>;
@@ -42,7 +45,7 @@ export default function SignupPage() {
   const { signup } = useAuth();
   const form = useForm<Values>({
     resolver: zodResolver(schema),
-    defaultValues: { name: "", email: "", password: "" },
+    defaultValues: { name: "", email: "", password: "", currencyId: "" },
   });
   const { isSubmitting, errors } = form.formState;
 
@@ -120,6 +123,34 @@ export default function SignupPage() {
                 <FieldError errors={[fieldState.error]} />
               ) : (
                 <FieldDescription>8 to 72 characters.</FieldDescription>
+              )}
+            </Field>
+          )}
+        />
+        <Controller
+          name="currencyId"
+          control={form.control}
+          render={({ field, fieldState }) => (
+            // no data-invalid here: it would tint every option red, so only the label turns red
+            <Field>
+              <FieldLabel
+                id="currency-label"
+                className={cn(fieldState.invalid && "text-destructive")}
+              >
+                Currency
+              </FieldLabel>
+              <CurrencyPicker
+                value={field.value}
+                onChange={(id) => {
+                  field.onChange(id);
+                  form.clearErrors("currencyId");
+                }}
+                labelledBy="currency-label"
+              />
+              {fieldState.error ? (
+                <FieldError errors={[fieldState.error]} />
+              ) : (
+                <FieldDescription>You can add accounts in other currencies later.</FieldDescription>
               )}
             </Field>
           )}

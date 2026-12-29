@@ -21,7 +21,7 @@ export function formatMoney(amount: number | string, currency: Pick<Currency, "s
   return `${sign}${prefix(currency)}${number.format(Math.abs(value))}`;
 }
 
-/** Balance split for display: big whole part, smaller cents. */
+/** Amount split for display: big whole part, smaller cents. */
 export function moneyParts(amount: number, currency: Pick<Currency, "symbol">) {
   const [whole, cents] = number.format(Math.abs(amount)).split(".");
   return { prefix: `${amount < 0 ? "−" : ""}${prefix(currency)}`, whole, cents };
@@ -59,6 +59,14 @@ export function dayLabel(iso: string, now = new Date()) {
 
 export function timeLabel(iso: string) {
   return timeFormat.format(new Date(iso));
+}
+
+/** The current calendar month in the user's timezone: from its start up to the next one's. */
+export function thisMonth(now = new Date()) {
+  return {
+    from: new Date(now.getFullYear(), now.getMonth(), 1),
+    to: new Date(now.getFullYear(), now.getMonth() + 1, 1),
+  };
 }
 
 /** ISO (or now) -> the local "YYYY-MM-DDTHH:mm" a datetime-local input wants. */

@@ -5,7 +5,7 @@ import { animate, motion, useMotionValue, useTransform } from "motion/react";
 import { moneyParts } from "@/lib/format";
 import type { Currency } from "@/lib/types";
 
-/** Balance that counts to its new value whenever it changes. */
+/** Amount that counts to its new value whenever it changes. */
 export function AnimatedMoney({
   value,
   currency,

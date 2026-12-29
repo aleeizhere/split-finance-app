@@ -3,10 +3,10 @@
 import { useEffect } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { motion } from "motion/react";
 import { toast } from "sonner";
 import { z } from "zod";
 import { FormAlert, authInputClass } from "@/components/auth/form-parts";
+import { CurrencyPicker } from "@/components/currency-picker";
 import { Button } from "@/components/ui/button";
 import {
   Drawer,
@@ -17,23 +17,15 @@ import {
 } from "@/components/ui/drawer";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { ApiError } from "@/lib/api";
 import { titleCase } from "@/lib/format";
 import { errorMessage } from "@/lib/form-errors";
 import { useCreateAccount, useCurrencies } from "@/lib/queries";
-import { cn } from "@/lib/utils";
-import { CurrencyFlag } from "@/components/ui/currency-flag";
 
 // mirrors CreateAccountDto on the server
 const schema = z.object({
   accountName: z.string().trim().min(1, "Give it a name").max(255, "That name is too long"),
-  startingBalance: z
-    .string()
-    .trim()
-    .min(1, "Enter the current balance (0 is fine)")
-    .regex(/^\d+(\.\d{1,2})?$/, "Use a number with up to 2 decimals, like 1250.50"),
   currencyId: z.string().min(1, "Pick a currency"),
 });
 
@@ -52,7 +44,7 @@ export function NewAccountDrawer({
   const create = useCreateAccount();
   const form = useForm<Values>({
     resolver: zodResolver(schema),
-    defaultValues: { accountName: "", startingBalance: "", currencyId: "" },
+    defaultValues: { accountName: "", currencyId: "" },
   });
 
   // default to USD (or the first currency) once the list arrives
@@ -66,11 +58,10 @@ export function NewAccountDrawer({
     try {
       const account = await create.mutateAsync({
         accountName: values.accountName,
-        startingBalance: Number(values.startingBalance),
         currencyId: values.currencyId,
       });
       toast.success(`${titleCase(account.accountName)} is ready`);
-      form.reset({ accountName: "", startingBalance: "", currencyId: values.currencyId });
+      form.reset({ accountName: "", currencyId: values.currencyId });
       onOpenChange(false);
       onCreated(account.id);
     } catch (error) {
@@ -116,61 +107,10 @@ export function NewAccountDrawer({
             render={({ field, fieldState }) => (
               <Field data-invalid={fieldState.invalid}>
                 <FieldLabel id="currency-label">Currency</FieldLabel>
-                {currencies.isPending ? (
-                  <div className="grid grid-cols-3 gap-2">
-                    {Array.from({ length: 6 }, (_, i) => (
-                      <Skeleton key={i} className="h-14 rounded-2xl" />
-                    ))}
-                  </div>
-                ) : (
-                  <div role="radiogroup" aria-labelledby="currency-label" className="grid grid-cols-3 gap-2">
-                    {currencies.data?.map((currency) => {
-                      const checked = field.value === currency.id;
-                      return (
-                        <motion.button
-                          key={currency.id}
-                          type="button"
-                          role="radio"
-                          aria-checked={checked}
-                          title={currency.name}
-                          whileTap={{ scale: 0.95 }}
-                          onClick={() => field.onChange(currency.id)}
-                          className={cn(
-                            "flex h-14 flex-col items-center justify-center rounded-2xl border-2 transition-colors",
-                            checked
-                              ? "border-foreground bg-foreground text-background"
-                              : "border-transparent bg-muted",
-                          )}
-                        >
-                          <span className="flex items-center gap-1.5 text-sm font-semibold">
-                            <CurrencyFlag code={currency.code} />
-                            {currency.code}
-                          </span>
-                          <span className="text-xs opacity-60">{currency.symbol}</span>
-                        </motion.button>
-                      );
-                    })}
-                  </div>
-                )}
-                <FieldError errors={[fieldState.error]} />
-              </Field>
-            )}
-          />
-
-          <Controller
-            name="startingBalance"
-            control={form.control}
-            render={({ field, fieldState }) => (
-              <Field data-invalid={fieldState.invalid}>
-                <FieldLabel htmlFor="starting-balance">Current balance</FieldLabel>
-                <Input
-                  {...field}
-                  id="starting-balance"
-                  inputMode="decimal"
-                  autoComplete="off"
-                  placeholder="0.00"
-                  aria-invalid={fieldState.invalid}
-                  className={cn(authInputClass, "tabular-nums")}
+                <CurrencyPicker
+                  value={field.value}
+                  onChange={field.onChange}
+                  labelledBy="currency-label"
                 />
                 <FieldError errors={[fieldState.error]} />
               </Field>

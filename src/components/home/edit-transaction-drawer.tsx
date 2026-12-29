@@ -85,7 +85,6 @@ function ConfirmDelete({
 }) {
   const remove = useDeleteTransaction();
   const amount = formatMoney(transaction.amount, account.currency);
-  const isIncome = transaction.type === "CREDIT";
 
   const confirm = async () => {
     try {
@@ -115,8 +114,7 @@ function ConfirmDelete({
       </DrawerHeader>
       <div className="flex flex-col gap-4 px-6 pt-3 pb-4">
         <p className="rounded-3xl bg-surface px-5 py-5 text-sm text-muted-foreground">
-          <b className="text-foreground">{amount}</b>{" "}
-          {isIncome ? "will be taken out of" : "will go back into"}{" "}
+          <b className="text-foreground">{amount}</b> will be removed from{" "}
           <b className="text-foreground">{titleCase(account.accountName)}</b>. This can’t be undone.
         </p>
         <FormAlert message={remove.error ? errorMessage(remove.error) : undefined} />

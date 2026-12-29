@@ -168,7 +168,6 @@ export function ExpenseForm({
       );
       onDone();
     } catch (error) {
-      // e.g. "Insufficient balance: available USD 12.00, requested USD 30.00"
       form.setError("root", { message: errorMessage(error) });
     }
   });
@@ -180,8 +179,7 @@ export function ExpenseForm({
           {transaction ? "Edit transaction" : isIncome ? "Add income" : "Add an expense"}
         </DrawerTitle>
         <DrawerDescription>
-          {isIncome ? "Into" : "From"} {titleCase(account.accountName)} ·{" "}
-          {formatMoney(account.currentBalance, account.currency)} available
+          {isIncome ? "Into" : "From"} {titleCase(account.accountName)}
         </DrawerDescription>
       </DrawerHeader>
 

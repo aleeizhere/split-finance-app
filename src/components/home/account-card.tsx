@@ -4,7 +4,7 @@ import { motion } from "motion/react";
 import { EllipsisIcon, PlusIcon } from "lucide-react";
 import { CurrencyFlag } from "@/components/ui/currency-flag";
 import { AnimatedMoney } from "@/components/home/animated-money";
-import { titleCase } from "@/lib/format";
+import { formatMoney, titleCase } from "@/lib/format";
 import type { Account } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -36,9 +36,22 @@ export function AccountCard({
         )}
       >
         <div className="flex items-start justify-between gap-3">
-          <p className="text-[2rem] leading-none font-medium tracking-tight">
-            <AnimatedMoney value={Number(account.currentBalance)} currency={account.currency} />
-          </p>
+          <div className="min-w-0">
+            <p className={cn("text-xs font-medium", active ? "text-black/60" : "text-white/60")}>
+              Spent this month
+            </p>
+            <p className="mt-1.5 text-[2rem] leading-none font-medium tracking-tight">
+              <AnimatedMoney value={Number(account.spent)} currency={account.currency} />
+            </p>
+            <p
+              className={cn(
+                "mt-2 text-sm tabular-nums",
+                active ? "text-black/70" : "text-white/60",
+              )}
+            >
+              {formatMoney(account.received, account.currency)} received
+            </p>
+          </div>
           <span
             className={cn(
               "flex shrink-0 items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-semibold",

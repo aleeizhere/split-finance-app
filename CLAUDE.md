@@ -36,6 +36,7 @@ Add shadcn components with `pnpm dlx shadcn add <name>`; they land in `src/compo
 - The access token lives **only in memory** (a module variable in `api.ts`). The refresh token is the httpOnly cookie.
 - `api<T>(path, { method, body, auth })` is the single fetch wrapper. On a 401 it refreshes once and retries. **Refresh is single-flight on purpose**: the server rotates refresh tokens and treats reuse as theft, so parallel refreshes would log the user out everywhere. Don't add other refresh paths.
 - When a refresh fails, `onUnauthorized` listeners fire. `AuthProvider` clears the query cache and switches to `unauthenticated`.
+- Signup asks for a currency (`GET /currency` is public) and the server creates the user's first account, "main", in it.
 - On page load `AuthProvider` calls refresh, then `/auth/me`. Auth state is `loading | authenticated | unauthenticated`.
 - Errors are `ApiError { status, messages[] }`, parsed from Nest's `{ message: string | string[] }`. Status 0 means a network failure. `errorMessage()` in `lib/form-errors.ts` turns any error into a form-level message. Forms map specific statuses to fields (e.g. a 409 → `form.setError("email" | "accountName")`) and everything else to `root`.
 
@@ -49,18 +50,19 @@ Add shadcn components with `pnpm dlx shadcn add <name>`; they land in `src/compo
 
 - Every server call is a hook in `queries.ts`, with keys in the `queryKeys` object. Queries are `enabled` only while signed in.
 - `useAccounts` selects **active accounts only**. Transactions are paginated with `useInfiniteQuery` (skip/limit, 20 per page) per account.
-- Mutations update the cache directly where the response is enough (rename patches the account; creating, editing or deleting a transaction writes the new `currentBalance` into the accounts cache so the card animates immediately), and invalidate otherwise (merge invalidates accounts and all transactions; a new transaction also invalidates categories, since the AI may create one on the fly).
-- `types.ts` mirrors the server's response shapes. **Prisma Decimals arrive as strings** (`currentBalance`, `amount`); convert with `Number()` when doing math. Account names are stored lowercase by the server, so display them with `titleCase()`.
+- Mutations update the cache directly where the response is enough (rename patches the account), and invalidate otherwise (merge invalidates accounts and all transactions; creating, editing or deleting a transaction invalidates the accounts, for their monthly totals, that account's transactions, and categories, since one may be created on the fly).
+- **There are no balances.** `GET /accounts` returns `spent` and `received` for the `from`..`to` period the client sends (`thisMonth()`, in the user's timezone). The account mutations answer without them.
+- `types.ts` mirrors the server's response shapes. **Prisma Decimals arrive as strings** (`amount`, `spent`, `received`); convert with `Number()` when doing math. Account names are stored lowercase by the server, so display them with `titleCase()`.
 
 ### Home screen (`src/app/(app)/page.tsx`, `src/components/home/`)
 
-The page owns all UI state: the selected carousel index, which drawer is open, and `focusId` (an account to scroll the carousel to after create, merge or deactivate). The carousel's last slide is a "New account" card, so `selected` can point past the end of `accounts`. Code handles `account` being `undefined` (e.g. the add-expense buttons open the new-account drawer instead). Feature UIs are bottom-sheet drawers: new account, account actions (rename, merge into another account with the same currency, deactivate), manual expense, edit/delete transaction (tap a row; reuses `ExpenseForm`; merge entries have `category.isSystem` and stay read-only), and voice expense (`src/components/home/voice/`: speak, review the cards, then all are saved in one `POST /transactions/expenses`).
+The page owns all UI state: the selected carousel index, which drawer is open, and `focusId` (an account to scroll the carousel to after create, merge or deactivate). The carousel's last slide is a "New account" card, so `selected` can point past the end of `accounts`. Code handles `account` being `undefined` (e.g. the add-expense buttons open the new-account drawer instead). Feature UIs are bottom-sheet drawers: new account, account actions (rename, merge into another account with the same currency, which moves its transactions there, deactivate), manual expense, edit/delete transaction (tap a row; reuses `ExpenseForm`; merge entries have `category.isSystem` and stay read-only), and voice expense (`src/components/home/voice/`: speak, review the cards, then all are saved in one `POST /transactions/expenses`).
 
 ### Formatting and display helpers
 
 - `lib/format.ts`: `formatMoney` / `moneyParts` (a space after word symbols like `Rs` or `AED`, none after `$` or `€`; uses a real minus sign `−`), `dayLabel` / `timeLabel`, `titleCase`.
 - `components/home/category-icon.tsx`: category keys are free-form strings the AI invents (e.g. `FOOD_BILLS`), so icons are matched by regex on words, with `TagIcon` as the fallback.
-- `components/ui/currency-flag.tsx`: `<CurrencyFlag code="PKR" />` renders the issuer's flag from `country-flag-icons/react/3x2` (supports PKR, USD, EUR, GBP, AED, SAR, INR, CAD, AUD; add new ones to its `FLAGS` map). It renders nothing for unknown codes and is `aria-hidden`. The new-account picker shows flag + code + symbol. The account card badge shows **only the flag**, with the code kept as `sr-only` text; don't put visible text back beside it.
+- `components/ui/currency-flag.tsx`: `<CurrencyFlag code="PKR" />` renders the issuer's flag from `country-flag-icons/react/3x2` (supports PKR, USD, EUR, GBP, AED, SAR, INR, CAD, AUD; add new ones to its `FLAGS` map). It renders nothing for unknown codes and is `aria-hidden`. The currency picker (`components/currency-picker.tsx`, used by signup and the new-account drawer) shows flag + code + symbol. The account card badge shows **only the flag**, with the code kept as `sr-only` text; don't put visible text back beside it.
 
 ### Styling
 

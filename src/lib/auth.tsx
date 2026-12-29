@@ -19,7 +19,13 @@ type AuthState =
 
 type AuthContextValue = AuthState & {
   login: (input: { email: string; password: string }) => Promise<User>;
-  signup: (input: { name: string; email: string; password: string }) => Promise<User>;
+  signup: (input: {
+    name: string;
+    email: string;
+    password: string;
+    /** the first account is created in this currency */
+    currencyId: string;
+  }) => Promise<User>;
   logout: () => Promise<void>;
 };
 
@@ -79,7 +85,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   );
 
   const signup = useCallback<AuthContextValue["signup"]>(
-    ({ name, email, password }) => authenticate("/auth/signup", { name, email, password }),
+    ({ name, email, password, currencyId }) =>
+      authenticate("/auth/signup", { name, email, password, currencyId }),
     [authenticate],
   );
 
