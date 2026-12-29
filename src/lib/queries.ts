@@ -214,8 +214,9 @@ export function useDeleteTransaction() {
   });
 }
 
-/** One reviewed voice expense. Send either categoryId or newCategoryName. */
+/** One reviewed voice entry, expense or income. Send either categoryId or newCategoryName. */
 export type NewExpense = {
+  type: TransactionType;
   amount: number;
   description: string;
   time: string;

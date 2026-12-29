@@ -15,7 +15,7 @@ function whenLabel(card: VoiceCard) {
 }
 
 /**
- * One floating expense card in the voice session.
+ * One floating expense or income card in the voice session.
  * Draft: dimmed, still being spoken. Incomplete: missing fields called out.
  */
 export const ExpenseCard = forwardRef<
@@ -30,6 +30,7 @@ export const ExpenseCard = forwardRef<
   const missing = card.status === "draft" ? [] : missingFields(card);
   const isNew = !card.categoryId;
   const draft = card.status === "draft";
+  const income = card.type === "CREDIT";
 
   return (
     <motion.button
@@ -43,7 +44,7 @@ export const ExpenseCard = forwardRef<
       exit={{ opacity: 0, scale: 0.9, x: -40, transition: { duration: 0.2 } }}
       whileTap={onEdit ? { scale: 0.97 } : undefined}
       transition={{ type: "spring", stiffness: 380, damping: 30 }}
-      aria-label={onEdit ? `Edit ${card.description || "expense"}` : undefined}
+      aria-label={onEdit ? `Edit ${card.description || (income ? "income" : "expense")}` : undefined}
       className={cn(
         "flex w-full items-center gap-3 rounded-3xl border bg-card p-3.5 text-left shadow-[0_8px_24px_-12px_rgb(0_0_0/0.25)]",
         missing.length ? "border-destructive/40" : "border-border",
@@ -89,7 +90,10 @@ export const ExpenseCard = forwardRef<
 
       <span className="shrink-0 text-right">
         {card.amount != null && card.amount > 0 ? (
-          <span className="font-semibold tabular-nums">{formatMoney(card.amount, currency)}</span>
+          <span className={cn("font-semibold tabular-nums", income && "text-success")}>
+            {income && "+"}
+            {formatMoney(card.amount, currency)}
+          </span>
         ) : draft ? (
           <span className="text-muted-foreground">…</span>
         ) : (

@@ -41,12 +41,12 @@ const endReasonText: Record<EndReason, string> = {
   silence: "Stopped after 3 seconds of silence",
   user: "Stopped",
   max_duration: "Stopped at the 30 second limit",
-  irrelevant: "Stopped, that didn’t sound like spending",
+  irrelevant: "Stopped, that didn’t sound like money spent or received",
   error: "Something went wrong, so check nothing is missing",
   offline: "Lost the connection, so check nothing is missing",
 };
 
-/** Record expenses by voice, review the cards, submit. */
+/** Record expenses and income by voice, review the cards, submit. */
 export function VoiceExpenseDrawer({
   account,
   open,
@@ -138,7 +138,7 @@ function Session({
     setCards(next);
   }, []);
 
-  // the newest expense may still be mid-sentence, so it stays a draft
+  // the newest entry may still be mid-sentence, so it stays a draft
   const onExpenses = useCallback(
     (expenses: VoiceExpense[]) =>
       showCards(
@@ -153,7 +153,7 @@ function Session({
         toast(
           reason === "offline" || reason === "error"
             ? "Something went wrong. Tap the mic to try again."
-            : "Didn’t catch any expenses. Tap the mic to try again.",
+            : "Didn’t catch any expense or income. Tap the mic to try again.",
         );
         onClose();
         return;
@@ -220,11 +220,11 @@ function Session({
       openEditor(next.tempId, true);
       return;
     }
-    const total = list.reduce((sum, card) => sum + card.amount!, 0);
     try {
       await create.mutateAsync({
         accountId: account.id,
         expenses: list.map((card) => ({
+          type: card.type,
           amount: card.amount!, // missingFields above made sure it's there
           description: card.description,
           time: card.datetime,
@@ -232,7 +232,7 @@ function Session({
           newCategoryName: card.newCategoryName ?? undefined,
         })),
       });
-      toast.success(`${formatMoney(total, account.currency)} spent from ${titleCase(account.accountName)}`);
+      toast.success(savedText(list, account));
       onClose();
     } catch (error) {
       // the cards stay, so the user can fix them and submit again
@@ -375,7 +375,7 @@ function Session({
             )}
             <Button size="xl" onClick={() => submit(cards)} disabled={create.isPending}>
               {create.isPending ? <Spinner /> : <SendIcon />}
-              Submit {cards.length} {cards.length === 1 ? "expense" : "expenses"}
+              Submit {countLabel(cards)}
             </Button>
           </motion.div>
         )}
@@ -400,6 +400,26 @@ function Session({
   );
 }
 
+/** "2 expenses", "1 income", or "3 entries" for a mix. */
+function countLabel(cards: VoiceCard[]) {
+  const income = cards.filter((c) => c.type === "CREDIT").length;
+  if (income === cards.length) return `${income} income`;
+  if (income > 0) return `${cards.length} entries`;
+  return `${cards.length} ${cards.length === 1 ? "expense" : "expenses"}`;
+}
+
+/** e.g. "Rs 450.00 spent from Main", "Rs 3,400.00 added to Main", or both totals for a mix. */
+function savedText(cards: VoiceCard[], account: Account) {
+  const total = (type: VoiceCard["type"]) =>
+    cards.reduce((sum, card) => (card.type === type ? sum + card.amount! : sum), 0);
+  const spent = total("DEBIT");
+  const received = total("CREDIT");
+  const name = titleCase(account.accountName);
+  if (!received) return `${formatMoney(spent, account.currency)} spent from ${name}`;
+  if (!spent) return `${formatMoney(received, account.currency)} added to ${name}`;
+  return `${formatMoney(spent, account.currency)} spent, ${formatMoney(received, account.currency)} received in ${name}`;
+}
+
 /** The newest words, about two lines, so the line follows the speaker. */
 function lastWords(text: string, count = 14) {
   const words = text.trim().split(/\s+/);
@@ -413,10 +433,10 @@ function EmptyHint({ ready }: { ready: boolean }) {
       animate={{ opacity: 1 }}
       className="m-auto flex max-w-72 flex-col items-center gap-2 text-center"
     >
-      <p className="font-hand text-3xl">{ready ? "Say your expenses" : "One moment"}</p>
+      <p className="font-hand text-3xl">{ready ? "Say what you spent or got" : "One moment"}</p>
       <p className="text-sm text-muted-foreground">
-        One or many, in Urdu or English. e.g. “KFC se burger lelia, 1340 ka bill bana, phir Quetta Hotel pe chai
-        pee 450 ki”
+        One or many, in Urdu or English. e.g. “KFC se burger lelia, 1340 ka bill bana, phir dost se 3400
+        receive hue”
       </p>
     </motion.div>
   );

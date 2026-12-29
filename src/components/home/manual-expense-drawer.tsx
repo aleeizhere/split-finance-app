@@ -9,6 +9,7 @@ import { toast } from "sonner";
 import { z } from "zod";
 import { FormAlert, authInputClass } from "@/components/auth/form-parts";
 import { CategoryIcon } from "@/components/home/category-icon";
+import { TypeSwitch } from "@/components/home/type-switch";
 import { Button } from "@/components/ui/button";
 import {
   Drawer,
@@ -24,7 +25,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { formatMoney, titleCase, toLocalInput } from "@/lib/format";
 import { errorMessage } from "@/lib/form-errors";
 import { useCategories, useCreateTransaction, useUpdateTransaction } from "@/lib/queries";
-import type { Account, Transaction, TransactionType } from "@/lib/types";
+import type { Account, Transaction } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 /** "food bills" -> "FOOD_BILLS", the key format the server expects. */
@@ -193,37 +194,7 @@ export function ExpenseForm({
         <Controller
           name="type"
           control={form.control}
-          render={({ field }) => (
-            <div role="radiogroup" aria-label="Type" className="grid grid-cols-2 rounded-full bg-muted p-1">
-              {(
-                [
-                  ["DEBIT", "Expense"],
-                  ["CREDIT", "Income"],
-                ] as [TransactionType, string][]
-              ).map(([value, label]) => {
-                const checked = field.value === value;
-                return (
-                  <button
-                    key={value}
-                    type="button"
-                    role="radio"
-                    aria-checked={checked}
-                    onClick={() => field.onChange(value)}
-                    className="relative h-10 rounded-full text-sm font-semibold"
-                  >
-                    {checked && (
-                      <motion.span
-                        layoutId="expense-type-pill"
-                        className="absolute inset-0 rounded-full bg-background shadow-sm"
-                        transition={{ type: "spring", stiffness: 500, damping: 38 }}
-                      />
-                    )}
-                    <span className={cn("relative", !checked && "text-muted-foreground")}>{label}</span>
-                  </button>
-                );
-              })}
-            </div>
-          )}
+          render={({ field }) => <TypeSwitch value={field.value} onChange={field.onChange} />}
         />
 
         <Controller

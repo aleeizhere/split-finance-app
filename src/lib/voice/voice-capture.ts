@@ -76,7 +76,7 @@ export async function startVoiceCapture({
   signal: AbortSignal;
   /** A sentence so far; it keeps changing until it arrives with `final`. */
   onTranscript: (text: string, final: boolean) => void;
-  /** Every expense so far; each call replaces the one before. */
+  /** Every expense and income so far; each call replaces the one before. */
   onExpenses: (expenses: VoiceExpense[]) => void;
   /** Called once, after the last expenses. */
   onEnded: (reason: EndReason) => void;

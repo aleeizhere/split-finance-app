@@ -1,12 +1,13 @@
-import type { Category } from "@/lib/types";
+import type { Category, TransactionType } from "@/lib/types";
 
 export type DatetimeSource = "explicit_time" | "explicit_date" | "default_now";
 export type CardStatus = "draft" | "complete" | "incomplete";
 export type RequiredField = "amount" | "description";
 
-/** One expense as the voice server sends it (VoiceExpense there). */
+/** One expense (DEBIT) or income (CREDIT) as the voice server sends it (VoiceExpense there). */
 export type VoiceExpense = {
   tempId: string;
+  type: TransactionType;
   amount: number | null;
   description: string;
   /** exactly one of categoryId / newCategoryName is set */

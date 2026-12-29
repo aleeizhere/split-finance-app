@@ -1,13 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import { Controller, useForm } from "react-hook-form";
+import { Controller, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { AnimatePresence, motion } from "motion/react";
 import { CheckIcon, PlusIcon, Trash2Icon, XIcon } from "lucide-react";
 import { z } from "zod";
 import { authInputClass } from "@/components/auth/form-parts";
 import { CategoryIcon } from "@/components/home/category-icon";
+import { TypeSwitch } from "@/components/home/type-switch";
 import { Button } from "@/components/ui/button";
 import { DrawerDescription, DrawerHeader, DrawerTitle } from "@/components/ui/drawer";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
@@ -18,6 +19,7 @@ import { cn } from "@/lib/utils";
 import { lockCard, missingFields, type VoiceCard } from "./voice-card";
 
 const schema = z.object({
+  type: z.enum(["DEBIT", "CREDIT"]),
   amount: z
     .string()
     .trim()
@@ -64,6 +66,7 @@ export function ExpenseEditor({
   const form = useForm<Values>({
     resolver: zodResolver(schema),
     defaultValues: {
+      type: card.type,
       amount: card.amount != null && card.amount > 0 ? String(card.amount) : "",
       description: card.description,
       category: card.categoryId ? `id:${card.categoryId}` : `new:${card.newCategoryName ?? ""}`,
@@ -71,12 +74,15 @@ export function ExpenseEditor({
     },
   });
 
+  const isIncome = useWatch({ control: form.control, name: "type" }) === "CREDIT";
+
   const onSubmit = form.handleSubmit((values) => {
     const isNew = values.category.startsWith("new:");
     const timeChanged = form.formState.dirtyFields.datetime;
     onSave(
       lockCard({
         ...card,
+        type: values.type,
         amount: Number(values.amount),
         description: values.description.trim(),
         categoryId: isNew ? null : values.category.slice(3),
@@ -91,7 +97,9 @@ export function ExpenseEditor({
     ? missing.includes("amount")
       ? "How much was it?"
       : "What was it?"
-    : "Edit expense";
+    : isIncome
+      ? "Edit income"
+      : "Edit expense";
 
   return (
     <>
@@ -103,6 +111,14 @@ export function ExpenseEditor({
       </DrawerHeader>
 
       <form onSubmit={onSubmit} noValidate className="flex flex-col gap-5 overflow-y-auto px-6 pt-3 pb-4">
+        {show("type") && (
+          <Controller
+            name="type"
+            control={form.control}
+            render={({ field }) => <TypeSwitch value={field.value} onChange={field.onChange} />}
+          />
+        )}
+
         {show("amount") && (
           <Controller
             name="amount"
@@ -144,7 +160,7 @@ export function ExpenseEditor({
                   id="voice-description"
                   autoComplete="off"
                   autoFocus={onlyMissing && !missing.includes("amount")}
-                  placeholder="e.g. Burger from KFC"
+                  placeholder={isIncome ? "e.g. Received from a friend" : "e.g. Burger from KFC"}
                   aria-invalid={fieldState.invalid}
                   className={authInputClass}
                 />
@@ -284,7 +300,7 @@ export function ExpenseEditor({
               variant="destructive"
               size="xl"
               onClick={onDelete}
-              aria-label="Delete this expense"
+              aria-label={isIncome ? "Delete this income" : "Delete this expense"}
               className="w-14 shrink-0 px-0"
             >
               <Trash2Icon />
