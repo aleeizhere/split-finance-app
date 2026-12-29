@@ -17,6 +17,7 @@ import {
 import { toast } from "sonner";
 import { z } from "zod";
 import { FormAlert, authInputClass } from "@/components/auth/form-parts";
+import { Segmented } from "@/components/home/segmented";
 import { Button } from "@/components/ui/button";
 import {
   Drawer,
@@ -29,6 +30,7 @@ import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
 import { ApiError } from "@/lib/api";
+import { setCardView, useCardView } from "@/lib/card-view";
 import { formatMoney, titleCase } from "@/lib/format";
 import { errorMessage } from "@/lib/form-errors";
 import { useDeactivateAccount, useMergeAccounts, useRenameAccount } from "@/lib/queries";
@@ -119,7 +121,12 @@ export function AccountActionsDrawer({
                   transition={{ type: "spring", stiffness: 420, damping: 36 }}
                   className="px-6 pt-3 pb-4"
                 >
-                  {view === "menu" && <Menu onPick={go} />}
+                  {view === "menu" && (
+                    <div className="flex flex-col gap-5">
+                      <CardViewPicker />
+                      <Menu onPick={go} />
+                    </div>
+                  )}
                   {view === "rename" && (
                     <RenameView account={account} onDone={() => onOpenChange(false)} />
                   )}
@@ -149,6 +156,40 @@ export function AccountActionsDrawer({
         )}
       </DrawerContent>
     </Drawer>
+  );
+}
+
+const amountOptions = [
+  ["spent", "Spent"],
+  ["received", "Received"],
+] as const;
+
+const periodOptions = [
+  ["today", "Today"],
+  ["month", "This month"],
+] as const;
+
+/** Which amount the cards show. One choice for all accounts, applied right away. */
+function CardViewPicker() {
+  const { amount, period } = useCardView();
+  return (
+    <section aria-labelledby="card-view-heading" className="flex flex-col gap-2">
+      <h3 id="card-view-heading" className="px-1 text-xs font-medium text-muted-foreground">
+        Show on all account cards
+      </h3>
+      <Segmented
+        label="Amount"
+        options={amountOptions}
+        value={amount}
+        onChange={(next) => setCardView({ amount: next })}
+      />
+      <Segmented
+        label="Period"
+        options={periodOptions}
+        value={period}
+        onChange={(next) => setCardView({ period: next })}
+      />
+    </section>
   );
 }
 

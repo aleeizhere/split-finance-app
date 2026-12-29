@@ -21,6 +21,11 @@ export function formatMoney(amount: number | string, currency: Pick<Currency, "s
   return `${sign}${prefix(currency)}${number.format(Math.abs(value))}`;
 }
 
+/** Like formatMoney, but money in gets a "+" too. */
+export function formatSignedMoney(amount: number, currency: Pick<Currency, "symbol">) {
+  return `${amount > 0 ? "+" : ""}${formatMoney(amount, currency)}`;
+}
+
 /** Amount split for display: big whole part, smaller cents. */
 export function moneyParts(amount: number, currency: Pick<Currency, "symbol">) {
   const [whole, cents] = number.format(Math.abs(amount)).split(".");
@@ -66,6 +71,14 @@ export function thisMonth(now = new Date()) {
   return {
     from: new Date(now.getFullYear(), now.getMonth(), 1),
     to: new Date(now.getFullYear(), now.getMonth() + 1, 1),
+  };
+}
+
+/** The day `date` falls on in the user's timezone: from its start up to the next one's. */
+export function dayRange(date = new Date()) {
+  return {
+    from: new Date(date.getFullYear(), date.getMonth(), date.getDate()),
+    to: new Date(date.getFullYear(), date.getMonth(), date.getDate() + 1),
   };
 }
 

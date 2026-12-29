@@ -21,6 +21,9 @@ export type Currency = {
   symbol: string;
 };
 
+/** Money out and in during some period. */
+export type Totals = { spent: string; received: string };
+
 export type Account = {
   id: string;
   /** stored lowercase by the server; display with titleCase() */
@@ -28,6 +31,8 @@ export type Account = {
   /** money out and in during the current month */
   spent: string;
   received: string;
+  /** the same for today; added by useAccounts, the server sends one period at a time */
+  today: Totals;
   currencyId: string;
   active: boolean;
   mergedWith: string | null;

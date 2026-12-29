@@ -8,12 +8,13 @@ import {
 } from "@tanstack/react-query";
 import { ApiError, api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
-import { thisMonth } from "@/lib/format";
+import { dayRange, thisMonth } from "@/lib/format";
 import type {
   Account,
   Category,
   Currency,
   MessageResponse,
+  Totals,
   Transaction,
   TransactionPage,
   TransactionType,
@@ -21,14 +22,16 @@ import type {
 
 export const queryKeys = {
   accounts: ["accounts"] as const,
+  // under "accounts", so whatever invalidates the totals invalidates these too
+  dayTotals: (day: string) => ["accounts", "day", day] as const,
   currencies: ["currencies"] as const,
   categories: ["categories"] as const,
   transactions: (accountId: string) => ["transactions", accountId] as const,
   allTransactions: ["transactions"] as const,
 };
 
-/** Only the list has the monthly totals; the account mutations answer without them. */
-type AccountDetails = Omit<Account, "spent" | "received">;
+/** Only the list has the totals; the account mutations answer without them. */
+type AccountDetails = Omit<Account, "spent" | "received" | "today">;
 
 const PAGE_SIZE = 20;
 
@@ -39,18 +42,45 @@ function useSignedIn() {
 // module-level so `select` keeps the same result between renders
 const activeOnly = (accounts: Account[]) => accounts.filter((account) => account.active);
 
-/** Active accounts only, oldest first (the server's order), with this month's spent and received. */
+/** Every account with its spent and received during the period. */
+function fetchAccounts({ from, to }: { from: Date; to: Date }) {
+  return api<Omit<Account, "today">[]>(
+    `/api/accounts?${new URLSearchParams({ from: from.toISOString(), to: to.toISOString() })}`,
+  );
+}
+
+const NO_TOTALS: Totals = { spent: "0", received: "0" };
+
+function totalsOf(accounts: Omit<Account, "today">[], accountId: string): Totals {
+  const account = accounts.find((a) => a.id === accountId);
+  return account ? { spent: account.spent, received: account.received } : NO_TOTALS;
+}
+
+/** Active accounts only, oldest first (the server's order), with this month's and today's totals. */
 export function useAccounts() {
   return useQuery({
     queryKey: queryKeys.accounts,
-    queryFn: () => {
-      const { from, to } = thisMonth();
-      return api<Account[]>(
-        `/api/accounts?${new URLSearchParams({ from: from.toISOString(), to: to.toISOString() })}`,
-      );
+    queryFn: async (): Promise<Account[]> => {
+      const [month, today] = await Promise.all([
+        fetchAccounts(thisMonth()),
+        fetchAccounts(dayRange()),
+      ]);
+      return month.map((account) => ({ ...account, today: totalsOf(today, account.id) }));
     },
     select: activeOnly,
     enabled: useSignedIn(),
+  });
+}
+
+/** One account's totals for the day `time` falls on. Nothing is fetched without a `time`. */
+export function useDayTotals(accountId: string, time: string | undefined) {
+  const signedIn = useSignedIn();
+  const range = dayRange(time ? new Date(time) : undefined);
+  return useQuery({
+    queryKey: queryKeys.dayTotals(range.from.toISOString()),
+    queryFn: () => fetchAccounts(range),
+    select: (accounts) => totalsOf(accounts, accountId),
+    enabled: signedIn && !!time,
   });
 }
 
@@ -158,7 +188,7 @@ export type NewTransaction = {
 
 type ChangedAccount = { account: { id: string } };
 
-/** After a transaction changed: the account's list and its monthly totals are out of date. */
+/** After a transaction changed: the account's list and its totals are out of date. */
 function useRefreshAccount() {
   const queryClient = useQueryClient();
   return ({ account }: ChangedAccount) =>

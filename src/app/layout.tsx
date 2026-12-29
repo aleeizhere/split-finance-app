@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Cookie, Inter_Tight } from "next/font/google";
 import { Providers } from "@/components/providers";
+import { installScript } from "@/lib/install-script";
 import "./globals.css";
 
 const interTight = Inter_Tight({
@@ -42,6 +43,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${interTight.variable} ${cookie.variable} antialiased`}
     >
       <body>
+        <script dangerouslySetInnerHTML={{ __html: installScript }} />
         <Providers>
           {/* mobile-only UI: on wide screens the app sits in a phone-width column */}
           <div className="relative mx-auto flex min-h-dvh w-full max-w-[430px] flex-col overflow-x-clip bg-background shadow-2xl">

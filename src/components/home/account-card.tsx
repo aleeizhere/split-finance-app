@@ -5,6 +5,7 @@ import { EllipsisIcon, PlusIcon } from "lucide-react";
 import { CurrencyFlag } from "@/components/ui/currency-flag";
 import { AnimatedMoney } from "@/components/home/animated-money";
 import { formatMoney, titleCase } from "@/lib/format";
+import { useCardView } from "@/lib/card-view";
 import type { Account } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -21,6 +22,10 @@ export function AccountCard({
   active: boolean;
   onManage: () => void;
 }) {
+  const { amount, period } = useCardView();
+  const totals = period === "today" ? account.today : account;
+  const other = amount === "spent" ? "received" : "spent";
+
   return (
     <div
       className={cn(
@@ -38,10 +43,10 @@ export function AccountCard({
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <p className={cn("text-xs font-medium", active ? "text-black/60" : "text-white/60")}>
-              Spent this month
+              {amount === "spent" ? "Spent" : "Received"} {period === "today" ? "today" : "this month"}
             </p>
             <p className="mt-1.5 text-[2rem] leading-none font-medium tracking-tight">
-              <AnimatedMoney value={Number(account.spent)} currency={account.currency} />
+              <AnimatedMoney value={Number(totals[amount])} currency={account.currency} />
             </p>
             <p
               className={cn(
@@ -49,7 +54,7 @@ export function AccountCard({
                 active ? "text-black/70" : "text-white/60",
               )}
             >
-              {formatMoney(account.received, account.currency)} received
+              {formatMoney(totals[other], account.currency)} {other}
             </p>
           </div>
           <span

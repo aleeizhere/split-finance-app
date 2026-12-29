@@ -7,9 +7,9 @@ import { CategoryIcon } from "@/components/home/category-icon";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
-import { dayLabel, formatMoney, timeLabel } from "@/lib/format";
+import { dayLabel, formatMoney, formatSignedMoney, timeLabel } from "@/lib/format";
 import { errorMessage } from "@/lib/form-errors";
-import { useTransactions } from "@/lib/queries";
+import { useDayTotals, useTransactions } from "@/lib/queries";
 import type { Account, Transaction } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -22,6 +22,16 @@ const row: Variants = {
   hidden: { opacity: 0, y: 14 },
   show: { opacity: 1, y: 0, transition: { type: "spring", stiffness: 380, damping: 30 } },
 };
+
+/** Income minus expenses. Old merge entries are neither, the server's totals skip them too. */
+function netOf(items: Transaction[]) {
+  const cents = items.reduce((sum, { amount, type, category }) => {
+    if (category.isSystem) return sum;
+    const value = Math.round(Number(amount) * 100);
+    return type === "CREDIT" ? sum + value : sum - value;
+  }, 0);
+  return cents / 100;
+}
 
 /**
  * Transactions of the selected account. Switching accounts swaps the whole
@@ -83,6 +93,20 @@ function AccountTransactions({
     return [...byDay];
   }, [items]);
 
+  // the oldest loaded day may go on in the next page, so its rows can't be summed yet:
+  // ask the server for that one
+  const cutOff = hasNextPage ? items.at(-1)?.time : undefined;
+  const cutOffDay = cutOff && dayLabel(cutOff);
+  const { data: cutOffTotals } = useDayTotals(account.id, cutOff);
+
+  const netOfDay = (day: string, dayItems: Transaction[]) => {
+    if (day !== cutOffDay) return netOf(dayItems);
+    return (
+      cutOffTotals &&
+      Math.round((Number(cutOffTotals.received) - Number(cutOffTotals.spent)) * 100) / 100
+    );
+  };
+
   // infinite scroll
   useEffect(() => {
     const node = sentinel.current;
@@ -116,9 +140,13 @@ function AccountTransactions({
         <motion.div variants={list} initial="hidden" animate="show" className="flex flex-col gap-5">
           {groups.map(([day, dayItems]) => (
             <div key={day} className="flex flex-col gap-2">
-              <motion.h3 variants={row} className="px-1 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-                {day}
-              </motion.h3>
+              <motion.div
+                variants={row}
+                className="flex items-baseline justify-between gap-3 pr-4 pl-1 text-xs font-semibold"
+              >
+                <h3 className="tracking-wide text-muted-foreground uppercase">{day}</h3>
+                <DayNet net={netOfDay(day, dayItems)} account={account} />
+              </motion.div>
               <ul className="flex flex-col gap-2">
                 {dayItems.map((item) => (
                   <motion.li key={item.id} variants={row}>
@@ -134,6 +162,22 @@ function AccountTransactions({
         </motion.div>
       )}
     </>
+  );
+}
+
+/** The day's income minus its expenses. Empty until it's known. */
+function DayNet({ net, account }: { net: number | undefined; account: Account }) {
+  if (net === undefined) return null;
+  return (
+    <p
+      className={cn(
+        "tabular-nums",
+        net > 0 ? "text-success" : net < 0 ? "text-destructive" : "text-muted-foreground",
+      )}
+    >
+      <span className="sr-only">Day total: </span>
+      {formatSignedMoney(net, account.currency)}
+    </p>
   );
 }
 
