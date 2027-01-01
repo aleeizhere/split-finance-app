@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
 export function LogoMark({ className }: { className?: string }) {
   return (
     <Image
-      src="/1_mark-dark-mode.svg"
+      src="/icon.svg"
       alt="Tallyy"
       width={113}
       height={114}
@@ -23,7 +23,7 @@ export function LogoMark({ className }: { className?: string }) {
 export function LogoHorizontal({ className }: { className?: string }) {
   return (
     <Image
-      src="/4_logoH-dark-mode.svg"
+      src="/logo-main.svg"
       alt="Tallyy"
       width={203}
       height={61}
